@@ -1,7 +1,18 @@
 import streamlit as st
-from core.auth import autenticar_cliente, gerar_hash_senha
-from core.pedidos_service import obter_catalogo_cliente, finalizar_pedido_cliente
 import pandas as pd
+
+from core.auth import autenticar_cliente, gerar_hash_senha
+from core.pedidos_service import (
+    obter_catalogo_cliente,
+    finalizar_pedido_cliente,
+)
+from core.storage_local import (
+    df_produtos_portal,
+    df_pedidos_portal,
+    df_itens_pedido_portal,
+    registrar_pedido_portal,
+    registrar_itens_pedido_portal,
+)
 
 st.set_page_config(
     page_title="Portal de Pedidos - Clientes",
@@ -9,9 +20,10 @@ st.set_page_config(
     layout="centered",
 )
 
-# --- Dados iniciais do programa (sem planilha externa) ---
+
 @st.cache_data
 def dados_clientes_iniciais() -> pd.DataFrame:
+    """Base inicial de clientes para testes sem Google Sheets."""
     return pd.DataFrame([
         {
             "id_cliente": "CLI-001",
@@ -28,51 +40,15 @@ def dados_clientes_iniciais() -> pd.DataFrame:
     ])
 
 
-@st.cache_data
-def dados_produtos_iniciais() -> pd.DataFrame:
-    return pd.DataFrame([
-        {
-            "id_produto": "PROD-01",
-            "nome_produto": "Produto Congelado Tradicional",
-            "preco_unitario": 24.90,
-            "disponivel_pedido": "Sim",
-        },
-        {
-            "id_produto": "PROD-02",
-            "nome_produto": "Produto Congelado Especial",
-            "preco_unitario": 32.50,
-            "disponivel_pedido": "Sim",
-        },
-        {
-            "id_produto": "PROD-03",
-            "nome_produto": "Item Indisponível no Momento",
-            "preco_unitario": 19.90,
-            "disponivel_pedido": "Não",
-        },
-    ])
-
-
-# --- Estado da sessão ---
+# --- Inicialização do Estado da Sessão ---
 if "cliente_logado" not in st.session_state:
     st.session_state.cliente_logado = None
 if "etapa_checkout" not in st.session_state:
-    st.session_state.etapa_checkout = "catalogo"
+    st.session_state.etapa_checkout = "catalogo"  # 'catalogo' | 'pagamento' | 'concluido'
 if "carrinho" not in st.session_state:
     st.session_state.carrinho = []
 if "ultimo_pedido" not in st.session_state:
     st.session_state.ultimo_pedido = None
-if "pedidos_salvos" not in st.session_state:
-    st.session_state.pedidos_salvos = []
-if "itens_pedidos_salvos" not in st.session_state:
-    st.session_state.itens_pedidos_salvos = []
-
-
-def salvar_pedido_memoria(cabecalho: dict):
-    st.session_state.pedidos_salvos.append(cabecalho)
-
-
-def salvar_itens_memoria(itens: list[dict]):
-    st.session_state.itens_pedidos_salvos.extend(itens)
 
 
 def formatar_brl(valor: float) -> str:
@@ -124,9 +100,16 @@ with col_header2:
 aba_pedido, aba_dados = st.tabs(["🛍️ Fazer Pedido", "👤 Meus Dados e Pedidos"])
 
 
+# ------------------------------------------
+# ABA 1: CATÁLOGO SINCRONIZADO E CHECKOUT
+# ------------------------------------------
 with aba_pedido:
     if st.session_state.etapa_checkout == "catalogo":
-        df_catalogo = obter_catalogo_cliente(dados_produtos_iniciais())
+        try:
+            df_catalogo = obter_catalogo_cliente(df_produtos_portal())
+        except Exception as e:
+            st.error(f"Não foi possível carregar os produtos disponíveis: {e}")
+            st.stop()
 
         if df_catalogo.empty:
             st.info("Nenhum produto disponível para pedido no momento.")
@@ -210,11 +193,22 @@ with aba_pedido:
         st.write(f"**Endereço de Entrega:** {cliente.get('endereco_entrega', 'Não informado')}")
 
         opcoes_pagamento = ["Pix", "Boleto / Faturado", "Cartão", "Pagamento na Entrega"]
-        forma_pagamento = st.radio("Selecione a forma de pagamento:", opcoes_pagamento)
+        condicao_padrao = str(cliente.get("condicao_pagamento", "")).strip()
+        indice_padrao = 0
+        for idx, op in enumerate(opcoes_pagamento):
+            if condicao_padrao and condicao_padrao.lower() in op.lower():
+                indice_padrao = idx
+                break
+
+        forma_pagamento = st.radio(
+            "Selecione a forma de pagamento:",
+            opcoes_pagamento,
+            index=indice_padrao,
+        )
 
         if forma_pagamento == "Pix":
             chave_pix = st.secrets.get("chave_pix_empresa", "Chave Pix não configurada")
-            st.info(f"**Chave Pix:** `{chave_pix}`")
+            st.info(f"**Chave Pix:** `{chave_pix}`\n\nApós confirmar o pedido, envie o comprovante para agilizar a separação.")
 
         col_voltar, col_confirmar = st.columns(2)
         if col_voltar.button("⬅️ Alterar Itens", use_container_width=True):
@@ -222,20 +216,23 @@ with aba_pedido:
             st.rerun()
 
         if col_confirmar.button("✅ Confirmar e Enviar Pedido", type="primary", use_container_width=True):
-            pedido_criado = finalizar_pedido_cliente(
-                cliente=cliente,
-                itens_carrinho=carrinho,
-                forma_pagamento=forma_pagamento,
-                salvar_pedido_fn=salvar_pedido_memoria,
-                salvar_itens_fn=salvar_itens_memoria,
-            )
-            st.session_state.ultimo_pedido = pedido_criado
-            st.session_state.carrinho = []
-            for key in list(st.session_state.keys()):
-                if str(key).startswith("qtd_item_"):
-                    del st.session_state[key]
-            st.session_state.etapa_checkout = "concluido"
-            st.rerun()
+            try:
+                pedido_criado = finalizar_pedido_cliente(
+                    cliente=cliente,
+                    itens_carrinho=carrinho,
+                    forma_pagamento=forma_pagamento,
+                    salvar_pedido_fn=registrar_pedido_portal,
+                    salvar_itens_fn=registrar_itens_pedido_portal,
+                )
+                st.session_state.ultimo_pedido = pedido_criado
+                st.session_state.carrinho = []
+                for key in list(st.session_state.keys()):
+                    if str(key).startswith("qtd_item_"):
+                        del st.session_state[key]
+                st.session_state.etapa_checkout = "concluido"
+                st.rerun()
+            except Exception as e:
+                st.error(f"Erro ao registrar o pedido: {e}")
 
     elif st.session_state.etapa_checkout == "concluido":
         ped = st.session_state.ultimo_pedido or {}
@@ -243,6 +240,7 @@ with aba_pedido:
         st.write(f"**Data/Hora:** {ped.get('data_hora', '')}")
         st.write(f"**Forma de Pagamento:** {ped.get('forma_pagamento', '')}")
         st.write(f"**Valor Total:** {formatar_brl(float(ped.get('valor_total', 0.0)))}")
+        st.info("Seu pedido foi registrado. Acompanhe o status na aba **Meus Dados e Pedidos**.")
 
         if st.button("🛍️ Fazer Novo Pedido", type="primary", use_container_width=True):
             st.session_state.etapa_checkout = "catalogo"
@@ -250,6 +248,9 @@ with aba_pedido:
             st.rerun()
 
 
+# ------------------------------------------
+# ABA 2: DADOS CADASTRAIS E HISTÓRICO
+# ------------------------------------------
 with aba_dados:
     st.markdown("### 📋 Meus Dados Cadastrais")
     with st.container(border=True):
@@ -260,28 +261,38 @@ with aba_dados:
         st.write(f"**Endereço de Entrega:** {cliente.get('endereco_entrega', '-')}")
 
     st.divider()
-    st.markdown("### 📦 Meus Pedidos")
+    col_hist1, col_hist2 = st.columns([3, 1])
+    col_hist1.markdown("### 📦 Meus Pedidos")
+    if col_hist2.button("🔄 Atualizar", use_container_width=True):
+        st.rerun()
 
-    df_pedidos = pd.DataFrame(st.session_state.pedidos_salvos)
-    df_itens = pd.DataFrame(st.session_state.itens_pedidos_salvos)
+    try:
+        df_pedidos = df_pedidos_portal()
+        df_itens = df_itens_pedido_portal()
 
-    if df_pedidos.empty:
-        st.info("Você ainda não possui pedidos registrados.")
-    else:
-        meus_pedidos = df_pedidos[
-            df_pedidos["id_cliente"].astype(str) == str(cliente.get("id_cliente", ""))
-        ].iloc[::-1]
+        if df_pedidos.empty or "id_cliente" not in df_pedidos.columns:
+            st.info("Você ainda não possui pedidos registrados.")
+        else:
+            meus_pedidos = df_pedidos[
+                df_pedidos["id_cliente"].astype(str).str.strip() == str(cliente.get("id_cliente", "")).strip()
+            ].copy()
 
-        for _, ped in meus_pedidos.iterrows():
-            id_ped = str(ped["id_pedido"])
-            status = str(ped.get("status_pedido", "Novo"))
-            total_fmt = formatar_brl(float(ped.get("valor_total", 0.0)))
+            if meus_pedidos.empty:
+                st.info("Você ainda não possui pedidos registrados.")
+            else:
+                meus_pedidos = meus_pedidos.iloc[::-1]
+                for _, ped in meus_pedidos.iterrows():
+                    id_ped = str(ped["id_pedido"])
+                    status = str(ped.get("status_pedido", "Novo"))
+                    total_fmt = formatar_brl(float(ped.get("valor_total", 0.0)))
 
-            with st.expander(f"{id_ped} — {ped.get('data_hora', '')} | {total_fmt} | Status: {status}"):
-                st.write(f"**Pagamento:** {ped.get('forma_pagamento', '')} ({ped.get('status_pagamento', 'Pendente')})")
-                st.write(f"**Endereço de Entrega:** {ped.get('endereco_entrega', '')}")
+                    with st.expander(f"{id_ped} — {ped.get('data_hora', '')} | {total_fmt} | Status: {status}"):
+                        st.write(f"**Pagamento:** {ped.get('forma_pagamento', '')} ({ped.get('status_pagamento', 'Pendente')})")
+                        st.write(f"**Endereço de Entrega:** {ped.get('endereco_entrega', '')}")
 
-                if not df_itens.empty:
-                    itens_ped = df_itens[df_itens["id_pedido"].astype(str) == id_ped]
-                    if not itens_ped.empty:
-                        st.table(itens_ped[["nome_produto", "quantidade", "valor_unitario", "subtotal"]])
+                        if not df_itens.empty and "id_pedido" in df_itens.columns:
+                            itens_ped = df_itens[df_itens["id_pedido"].astype(str) == id_ped]
+                            if not itens_ped.empty:
+                                st.table(itens_ped[["nome_produto", "quantidade", "valor_unitario", "subtotal"]])
+    except Exception as e:
+        st.error(f"Erro ao carregar histórico de pedidos: {e}")
