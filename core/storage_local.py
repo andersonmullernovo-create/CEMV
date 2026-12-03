@@ -38,7 +38,9 @@ def _config_github() -> dict | None:
         return None
     try:
         token = str(st.secrets.get("github_token", "")).strip()
-        repo = str(st.secrets.get("github_repo", "mullernovo-create/CEMV")).strip()
+        repo = str(
+            st.secrets.get("github_repo", "andersonmullernovo-create/CEMV")
+        ).strip()
         branch = str(st.secrets.get("github_branch", "main")).strip()
         caminho = str(
             st.secrets.get("github_arquivo_dados", "dados_sistema.json")
@@ -80,8 +82,11 @@ def _github_get(cfg: dict) -> tuple[dict | None, str | None]:
     except urllib.error.HTTPError as e:
         if e.code == 404:
             return None, None
-    except Exception:
-        pass
+        if st is not None:
+            st.warning(f"⚠️ GitHub GET ({e.code}) em {cfg['caminho']}: {e.reason}")
+    except Exception as e:
+        if st is not None:
+            st.warning(f"⚠️ Erro ao ler do GitHub: {e}")
     return None, None
 
 
@@ -112,9 +117,18 @@ def _github_put(cfg: dict, dados: dict, sha: str | None) -> bool:
     try:
         with urllib.request.urlopen(req, timeout=15):
             return True
+    except urllib.error.HTTPError as e:
+        detalhe = ""
+        try:
+            detalhe = e.read().decode("utf-8")
+        except Exception:
+            detalhe = e.reason
+        if st is not None:
+            st.error(f"❌ GitHub PUT ({e.code}) falhou: {detalhe}")
+        return False
     except Exception as e:
         if st is not None:
-            st.toast(f"⚠️ Aviso ao gravar no GitHub: {e}")
+            st.error(f"❌ Erro ao gravar no GitHub: {e}")
         return False
 
 
