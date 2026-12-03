@@ -6,6 +6,122 @@ import os
 import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as components
+from core.storage_local import (
+    sincronizar_produtos_estoque,
+    df_pedidos_portal,
+    df_itens_pedido_portal,
+    atualizar_pedido_portal,
+)
+from core.pedidos_service import (
+    contar_pedidos_nao_lidos,
+    enviar_pedido_para_separacao,
+)
+
+
+def sincronizar_estoque_portal(origem_estoque=None):
+    """
+    Sincroniza os itens do estoque com o catálogo público do cliente
+    (apenas id, nome, preço e disponibilidade; sem saldo, lote, validade ou peso).
+    """
+    alvo = origem_estoque
+    if alvo is None and hasattr(st, "session_state"):
+        for chave in ("estoque", "df_estoque", "produtos_estoque", "dados_estoque"):
+            if chave in st.session_state:
+                alvo = st.session_state[chave]
+                break
+
+    if alvo is None:
+        return
+
+    if hasattr(alvo, "to_dict"):
+        registros = alvo.to_dict(orient="records")
+    elif isinstance(alvo, list):
+        registros = alvo
+    else:
+        return
+
+    sincronizar_produtos_estoque(registros)
+
+
+def exibir_central_pedidos_clientes():
+    """
+    Exibe os pedidos recebidos do app_cliente.py e permite enviá-los para separação.
+    """
+    st.markdown("### 🛒 Pedidos dos Clientes (Portal)")
+
+    df_pedidos = df_pedidos_portal()
+    df_itens = df_itens_pedido_portal()
+
+    novos = contar_pedidos_nao_lidos(df_pedidos)
+    if novos > 0:
+        st.warning(f"🔔 **{novos} novo(s) pedido(s)** aguardando envio para separação.")
+
+    if df_pedidos.empty:
+        st.info("Nenhum pedido recebido pelo portal até o momento.")
+        return
+
+    for _, ped in df_pedidos.iloc[::-1].iterrows():
+        id_ped = str(ped.get("id_pedido", ""))
+        status_ped = str(ped.get("status_pedido", "Novo"))
+        lido_flag = str(ped.get("lido_admin", "")).strip().lower()
+        destaque = "🆕 " if lido_flag in ("não", "nao", "false", "0", "") else ""
+
+        valor_total = float(ped.get("valor_total", 0.0) or 0.0)
+        nome_cli = ped.get("nome_cliente", "Cliente")
+        data_hora = ped.get("data_hora", "")
+
+        with st.expander(
+            f"{destaque}{id_ped} — {nome_cli} | R$ {valor_total:,.2f} [{status_ped}]",
+            expanded=(status_ped == "Novo"),
+        ):
+            st.write(
+                f"**Data/Hora:** {data_hora} | "
+                f"**Pagamento:** {ped.get('forma_pagamento', '-')} ({ped.get('status_pagamento', 'Pendente')})"
+            )
+            st.write(f"**Endereço de Entrega:** {ped.get('endereco_entrega', '-')}")
+
+            if not df_itens.empty and "id_pedido" in df_itens.columns:
+                itens_ped = df_itens[df_itens["id_pedido"].astype(str) == id_ped]
+                if not itens_ped.empty:
+                    cols = [
+                        c for c in ["nome_produto", "quantidade", "valor_unitario", "subtotal"]
+                        if c in itens_ped.columns
+                    ]
+                    st.table(itens_ped[cols])
+
+            if status_ped == "Novo" and st.button(
+                "📤 Enviar para Separação",
+                key=f"btn_sep_portal_{id_ped}",
+                type="primary",
+            ):
+                if "pedidos_ativos" not in st.session_state:
+                    st.session_state.pedidos_ativos = {}
+
+                def _criar_checklist(id_separacao, id_pedido, cliente, endereco, itens):
+                    st.session_state.pedidos_ativos[id_separacao] = {
+                        "cliente": f"{cliente} ({id_pedido})",
+                        "data_criacao": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
+                        "endereco_entrega": endereco,
+                        "itens": [
+                            {
+                                "produto": it["nome_produto"],
+                                "qtd_pedida": int(it["quantidade"]),
+                                "qtd_separada": 0,
+                            }
+                            for it in itens
+                        ],
+                        "concluido": False,
+                    }
+
+                id_sep = enviar_pedido_para_separacao(
+                    id_pedido=id_ped,
+                    df_pedidos=df_pedidos,
+                    df_itens_pedido=df_itens,
+                    atualizar_pedido_fn=atualizar_pedido_portal,
+                    criar_checklist_separacao_fn=_criar_checklist,
+                )
+                st.success(f"✅ Pedido enviado para separação ({id_sep})!")
+                st.rerun()
 def atualizar_catalogo_cliente_pelo_estoque(origem_estoque):
     """
     Aceita uma lista de dicts ou um DataFrame do estoque e sincroniza
