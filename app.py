@@ -6,7 +6,22 @@ import os
 import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as components
+def atualizar_catalogo_cliente_pelo_estoque(origem_estoque):
+    """
+    Aceita uma lista de dicts ou um DataFrame do estoque e sincroniza
+    apenas os campos permitidos para o catálogo do app_cliente.py.
+    """
+    if origem_estoque is None:
+        return
 
+    if hasattr(origem_estoque, "to_dict"):
+        registros = origem_estoque.to_dict(orient="records")
+    elif isinstance(origem_estoque, list):
+        registros = origem_estoque
+    else:
+        return
+
+    sincronizar_produtos_estoque(registros)
 try:
   from streamlit_gsheets import GSheetsConnection
 
@@ -215,7 +230,79 @@ def recarregar_estoque_fresco():
   )
   st.session_state.estoque = ler_df_persistente(
       "estoque", ARQ_ESTOQUE, df_padrao
-  )
+  )def renderizar_aba_pedidos_clientes():
+    st.markdown("## 🛒 Pedidos Recebidos pelo Portal de Clientes")
+
+    df_pedidos = df_pedidos_portal()
+    df_itens = df_itens_pedido_portal()
+
+    novos = contar_pedidos_nao_lidos(df_pedidos)
+    if novos > 0:
+        st.warning(f"🔔 Você tem **{novos} novo(s) pedido(s)** aguardando envio para separação!")
+
+    if df_pedidos.empty:
+        st.info("Nenhum pedido recebido pelo portal até o momento.")
+        return
+
+    for _, ped in df_pedidos.iloc[::-1].iterrows():
+        id_ped = str(ped.get("id_pedido", ""))
+        status_ped = str(ped.get("status_pedido", "Novo"))
+        lido_flag = str(ped.get("lido_admin", "")).strip().lower()
+        destaque = "🆕 " if lido_flag in ("não", "nao", "false", "0", "") else ""
+
+        valor_total = float(ped.get("valor_total", 0.0) or 0.0)
+        nome_cli = ped.get("nome_cliente", "Cliente")
+        data_hora = ped.get("data_hora", "")
+
+        with st.expander(
+            f"{destaque}{id_ped} — {nome_cli} | R$ {valor_total:,.2f} [{status_ped}]",
+            expanded=(status_ped == "Novo"),
+        ):
+            st.write(
+                f"**Data/Hora:** {data_hora} | "
+                f"**Pagamento:** {ped.get('forma_pagamento', '-')} ({ped.get('status_pagamento', 'Pendente')})"
+            )
+            st.write(f"**Endereço de Entrega:** {ped.get('endereco_entrega', '-')}")
+
+            if not df_itens.empty and "id_pedido" in df_itens.columns:
+                itens_ped = df_itens[df_itens["id_pedido"].astype(str) == id_ped]
+                if not itens_ped.empty:
+                    colunas_visiveis = [
+                        c for c in ["nome_produto", "quantidade", "valor_unitario", "subtotal"]
+                        if c in itens_ped.columns
+                    ]
+                    st.table(itens_ped[colunas_visiveis])
+
+            if status_ped == "Novo":
+                if st.button("📤 Enviar para Separação", key=f"btn_sep_{id_ped}", type="primary"):
+                    if "pedidos_ativos" not in st.session_state:
+                        st.session_state.pedidos_ativos = {}
+
+                    def _criar_checklist_no_app(id_separacao, id_pedido, cliente, endereco, itens):
+                        st.session_state.pedidos_ativos[id_separacao] = {
+                            "cliente": f"{cliente} ({id_pedido})",
+                            "data_criacao": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
+                            "endereco_entrega": endereco,
+                            "itens": [
+                                {
+                                    "produto": it["nome_produto"],
+                                    "qtd_pedida": int(it["quantidade"]),
+                                    "qtd_separada": 0,
+                                }
+                                for it in itens
+                            ],
+                            "concluido": False,
+                        }
+
+                    id_sep = enviar_pedido_para_separacao(
+                        id_pedido=id_ped,
+                        df_pedidos=df_pedidos,
+                        df_itens_pedido=df_itens,
+                        atualizar_pedido_fn=atualizar_pedido_portal,
+                        criar_checklist_separacao_fn=_criar_checklist_no_app,
+                    )
+                    st.success(f"✅ Pedido enviado para separação ({id_sep})!")
+                    st.rerun()
 
 
 def carregar_bg_base64(caminho: str):
