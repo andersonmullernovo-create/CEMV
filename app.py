@@ -6,6 +6,7 @@ import os
 import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as components
+
 from core.storage_local import (
     sincronizar_produtos_estoque,
     df_pedidos_portal,
@@ -17,127 +18,6 @@ from core.pedidos_service import (
     enviar_pedido_para_separacao,
 )
 
-
-def sincronizar_estoque_portal(origem_estoque=None):
-    """
-    Sincroniza os itens do estoque com o catálogo público do cliente
-    (apenas id, nome, preço e disponibilidade; sem saldo, lote, validade ou peso).
-    """
-    alvo = origem_estoque
-    if alvo is None and hasattr(st, "session_state"):
-        for chave in ("estoque", "df_estoque", "produtos_estoque", "dados_estoque"):
-            if chave in st.session_state:
-                alvo = st.session_state[chave]
-                break
-
-    if alvo is None:
-        return
-
-    if hasattr(alvo, "to_dict"):
-        registros = alvo.to_dict(orient="records")
-    elif isinstance(alvo, list):
-        registros = alvo
-    else:
-        return
-
-    sincronizar_produtos_estoque(registros)
-
-
-def exibir_central_pedidos_clientes():
-    """
-    Exibe os pedidos recebidos do app_cliente.py e permite enviá-los para separação.
-    """
-    st.markdown("### 🛒 Pedidos dos Clientes (Portal)")
-
-    df_pedidos = df_pedidos_portal()
-    df_itens = df_itens_pedido_portal()
-
-    novos = contar_pedidos_nao_lidos(df_pedidos)
-    if novos > 0:
-        st.warning(f"🔔 **{novos} novo(s) pedido(s)** aguardando envio para separação.")
-
-    if df_pedidos.empty:
-        st.info("Nenhum pedido recebido pelo portal até o momento.")
-        return
-
-    for _, ped in df_pedidos.iloc[::-1].iterrows():
-        id_ped = str(ped.get("id_pedido", ""))
-        status_ped = str(ped.get("status_pedido", "Novo"))
-        lido_flag = str(ped.get("lido_admin", "")).strip().lower()
-        destaque = "🆕 " if lido_flag in ("não", "nao", "false", "0", "") else ""
-
-        valor_total = float(ped.get("valor_total", 0.0) or 0.0)
-        nome_cli = ped.get("nome_cliente", "Cliente")
-        data_hora = ped.get("data_hora", "")
-
-        with st.expander(
-            f"{destaque}{id_ped} — {nome_cli} | R$ {valor_total:,.2f} [{status_ped}]",
-            expanded=(status_ped == "Novo"),
-        ):
-            st.write(
-                f"**Data/Hora:** {data_hora} | "
-                f"**Pagamento:** {ped.get('forma_pagamento', '-')} ({ped.get('status_pagamento', 'Pendente')})"
-            )
-            st.write(f"**Endereço de Entrega:** {ped.get('endereco_entrega', '-')}")
-
-            if not df_itens.empty and "id_pedido" in df_itens.columns:
-                itens_ped = df_itens[df_itens["id_pedido"].astype(str) == id_ped]
-                if not itens_ped.empty:
-                    cols = [
-                        c for c in ["nome_produto", "quantidade", "valor_unitario", "subtotal"]
-                        if c in itens_ped.columns
-                    ]
-                    st.table(itens_ped[cols])
-
-            if status_ped == "Novo" and st.button(
-                "📤 Enviar para Separação",
-                key=f"btn_sep_portal_{id_ped}",
-                type="primary",
-            ):
-                if "pedidos_ativos" not in st.session_state:
-                    st.session_state.pedidos_ativos = {}
-
-                def _criar_checklist(id_separacao, id_pedido, cliente, endereco, itens):
-                    st.session_state.pedidos_ativos[id_separacao] = {
-                        "cliente": f"{cliente} ({id_pedido})",
-                        "data_criacao": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
-                        "endereco_entrega": endereco,
-                        "itens": [
-                            {
-                                "produto": it["nome_produto"],
-                                "qtd_pedida": int(it["quantidade"]),
-                                "qtd_separada": 0,
-                            }
-                            for it in itens
-                        ],
-                        "concluido": False,
-                    }
-
-                id_sep = enviar_pedido_para_separacao(
-                    id_pedido=id_ped,
-                    df_pedidos=df_pedidos,
-                    df_itens_pedido=df_itens,
-                    atualizar_pedido_fn=atualizar_pedido_portal,
-                    criar_checklist_separacao_fn=_criar_checklist,
-                )
-                st.success(f"✅ Pedido enviado para separação ({id_sep})!")
-                st.rerun()
-def atualizar_catalogo_cliente_pelo_estoque(origem_estoque):
-    """
-    Aceita uma lista de dicts ou um DataFrame do estoque e sincroniza
-    apenas os campos permitidos para o catálogo do app_cliente.py.
-    """
-    if origem_estoque is None:
-        return
-
-    if hasattr(origem_estoque, "to_dict"):
-        registros = origem_estoque.to_dict(orient="records")
-    elif isinstance(origem_estoque, list):
-        registros = origem_estoque
-    else:
-        return
-
-    sincronizar_produtos_estoque(registros)
 try:
   from streamlit_gsheets import GSheetsConnection
 
@@ -175,6 +55,123 @@ TEMAS_FUNDO = {
     ),
     "Verde Armazém Fresco": "linear-gradient(135deg, #ebf5fb 0%, #d4efdf 100%)",
 }
+
+
+def atualizar_catalogo_cliente_pelo_estoque(origem_estoque=None):
+  """
+    Sincroniza os itens do estoque com o catálogo público do cliente
+    (apenas id, nome, preço e disponibilidade; sem saldo, lote, validade ou peso).
+    """
+  alvo = origem_estoque
+  if alvo is None and hasattr(st, "session_state"):
+    for chave in ("estoque", "df_estoque", "produtos_estoque", "dados_estoque"):
+      if chave in st.session_state:
+        alvo = st.session_state[chave]
+        break
+
+  if alvo is None:
+    return
+
+  if hasattr(alvo, "to_dict"):
+    registros = alvo.to_dict(orient="records")
+  elif isinstance(alvo, list):
+    registros = alvo
+  else:
+    return
+
+  sincronizar_produtos_estoque(registros)
+
+
+def exibir_central_pedidos_clientes():
+  """
+    Exibe os pedidos recebidos do app_cliente.py e permite enviá-los para separação.
+    """
+  st.markdown("### 🛒 Pedidos Recebidos pelo Portal de Clientes")
+
+  df_pedidos = df_pedidos_portal()
+  df_itens = df_itens_pedido_portal()
+
+  novos = contar_pedidos_nao_lidos(df_pedidos)
+  if novos > 0:
+    st.warning(
+        f"🔔 **{novos} novo(s) pedido(s)** aguardando envio para separação."
+    )
+
+  if df_pedidos.empty:
+    st.info("Nenhum pedido recebido pelo portal até o momento.")
+    return
+
+  for _, ped in df_pedidos.iloc[::-1].iterrows():
+    id_ped = str(ped.get("id_pedido", ""))
+    status_ped = str(ped.get("status_pedido", "Novo"))
+    lido_flag = str(ped.get("lido_admin", "")).strip().lower()
+    destaque = "🆕 " if lido_flag in ("não", "nao", "false", "0", "") else ""
+
+    valor_total = float(ped.get("valor_total", 0.0) or 0.0)
+    nome_cli = ped.get("nome_cliente", "Cliente")
+    data_hora = ped.get("data_hora", "")
+
+    with st.expander(
+        f"{destaque}{id_ped} — {nome_cli} | R$ {valor_total:,.2f} [{status_ped}]",
+        expanded=(status_ped == "Novo"),
+    ):
+      st.write(
+          f"**Data/Hora:** {data_hora} | "
+          f"**Pagamento:** {ped.get('forma_pagamento', '-')} "
+          f"({ped.get('status_pagamento', 'Pendente')})"
+      )
+      st.write(f"**Endereço de Entrega:** {ped.get('endereco_entrega', '-')}")
+
+      if not df_itens.empty and "id_pedido" in df_itens.columns:
+        itens_ped = df_itens[df_itens["id_pedido"].astype(str) == id_ped]
+        if not itens_ped.empty:
+          cols = [
+              c
+              for c in [
+                  "nome_produto",
+                  "quantidade",
+                  "valor_unitario",
+                  "subtotal",
+              ]
+              if c in itens_ped.columns
+          ]
+          st.table(itens_ped[cols])
+
+      if status_ped == "Novo" and st.button(
+          "📤 Enviar para Separação",
+          key=f"btn_sep_portal_{id_ped}",
+          type="primary",
+      ):
+        if "pedidos_ativos" not in st.session_state:
+          st.session_state.pedidos_ativos = {}
+
+        def _criar_checklist(id_separacao, id_pedido, cliente, endereco, itens):
+          st.session_state.pedidos_ativos[id_separacao] = {
+              "cliente": f"{cliente} ({id_pedido})",
+              "data_criacao": datetime.datetime.now().strftime(
+                  "%Y-%m-%d %H:%M"
+              ),
+              "endereco_entrega": endereco,
+              "itens": [
+                  {
+                      "produto": it["nome_produto"],
+                      "qtd_pedida": int(it["quantidade"]),
+                      "qtd_separada": 0,
+                  }
+                  for it in itens
+              ],
+              "concluido": False,
+          }
+
+        id_sep = enviar_pedido_para_separacao(
+            id_pedido=id_ped,
+            df_pedidos=df_pedidos,
+            df_itens_pedido=df_itens,
+            atualizar_pedido_fn=atualizar_pedido_portal,
+            criar_checklist_separacao_fn=_criar_checklist,
+        )
+        st.success(f"✅ Pedido enviado para separação ({id_sep})!")
+        st.rerun()
 
 
 # --- SEGURANÇA DE SENHAS (HASH SHA-256) ---
@@ -282,6 +279,7 @@ def salvar_df_persistente(aba: str, caminho_local: str, df_alvo: pd.DataFrame):
 
 def salvar_estoque():
   salvar_df_persistente("estoque", ARQ_ESTOQUE, st.session_state.estoque)
+  atualizar_catalogo_cliente_pelo_estoque(st.session_state.estoque)
 
 
 def salvar_setores():
@@ -347,6 +345,7 @@ def recarregar_estoque_fresco():
   st.session_state.estoque = ler_df_persistente(
       "estoque", ARQ_ESTOQUE, df_padrao
   )
+
 
 def carregar_bg_base64(caminho: str):
   if caminho and os.path.exists(caminho):
@@ -507,6 +506,8 @@ st.session_state.estoque["Limite_Minimo"] = (
     .astype(int)
 )
 
+atualizar_catalogo_cliente_pelo_estoque(st.session_state.estoque)
+
 # Capturar código vindo do leitor ótico da câmara em tempo real
 if "scanned_code" in st.query_params:
   st.session_state["codigo_lido_ativo"] = str(
@@ -639,6 +640,7 @@ if not st.session_state.logged_in:
           st.rerun()
         else:
           st.error("Utilizador ou senha incorretos.")
+
   st.stop()
 
 permissoes_atuais = st.session_state.users.get(
@@ -659,6 +661,12 @@ st.sidebar.caption(
     else "💾 Modo: **Local / Sessão**"
 )
 
+novos_pedidos_portal = contar_pedidos_nao_lidos(df_pedidos_portal())
+if novos_pedidos_portal > 0:
+  st.sidebar.info(
+      f"🛒 **{novos_pedidos_portal} novo(s) pedido(s)** no portal de clientes!"
+  )
+
 recarregar_mensagens_frescas()
 msgs_nao_lidas = [
     m
@@ -666,7 +674,6 @@ msgs_nao_lidas = [
     if m["para"] == st.session_state.username and not m.get("lida", False)
 ]
 num_novas = len(msgs_nao_lidas)
-
 if num_novas > 0:
   st.sidebar.warning(f"🔔 Tem {num_novas} nova(s) mensagem(ns)!")
 
@@ -681,7 +688,6 @@ opcoes_menu = [
     "📜 Histórico de Auditoria",
     "⚙️ Configuração",
 ]
-
 if st.session_state.perfil == "Administrador":
   opcoes_menu.insert(1, "⚙️ Painel do Administrador & Agenda")
 
@@ -692,7 +698,6 @@ if st.sidebar.button("Terminar Sessão"):
   st.rerun()
 
 df = st.session_state.estoque
-
 if "Fabricacao" not in df.columns:
   df["Fabricacao"] = datetime.date.today().strftime("%Y-%m-%d")
 if "Validade" not in df.columns:
@@ -703,7 +708,6 @@ if menu == "⚙️ Painel do Administrador & Agenda":
   if st.session_state.perfil != "Administrador":
     st.error("⚠️ Acesso restrito!")
     st.stop()
-
   st.markdown("## ⚙️ Painel de Controlo do Administrador")
   tab_adm1, tab_adm2, tab_adm3, tab_adm4, tab_adm5, tab_adm6 = st.tabs([
       "👥 Utilizadores",
@@ -770,6 +774,7 @@ if menu == "⚙️ Painel do Administrador & Agenda":
             st.error("Este setor já existe.")
         else:
           st.error("Nome inválido.")
+
     st.markdown("<br>", unsafe_allow_html=True)
     for s in list(st.session_state.setores):
       with st.container(border=True):
@@ -796,6 +801,7 @@ if menu == "⚙️ Painel do Administrador & Agenda":
           st.success("Adicionado!")
         else:
           st.error("Informe uma descrição para o evento.")
+
     st.markdown("<br>", unsafe_allow_html=True)
     for ev in st.session_state.agenda_eventos:
       st.write(f"📅 **{ev['data']}**: {ev['evento']}")
@@ -920,7 +926,6 @@ if menu == "⚙️ Painel do Administrador & Agenda":
             st.success("Produto eliminado com sucesso!")
             st.rerun()
 
-
 # --- PÁGINA DE CONFIGURAÇÃO VISUAL ---
 elif menu == "⚙️ Configuração":
   st.markdown("## ⚙️ Configurações Visuais & Temas do Sistema")
@@ -928,14 +933,12 @@ elif menu == "⚙️ Configuração":
       "Personalize os papéis de parede, cores e tamanhos do aplicativo e da"
       " tela de login com **pré-visualização ao vivo** antes de aplicar."
   )
-
   col_cfg1, col_cfg2 = st.columns([1, 1])
 
   with col_cfg1:
     with st.container(border=True):
       st.subheader("🎨 Parâmetros de Estilo")
       lista_temas = list(TEMAS_FUNDO.keys())
-
       idx_app = (
           lista_temas.index(cfg.get("fundo_app", "Gradiente Azul Moderno"))
           if cfg.get("fundo_app", "Gradiente Azul Moderno") in lista_temas
@@ -946,7 +949,6 @@ elif menu == "⚙️ Configuração":
           if cfg.get("fundo_login", "Gradiente Azul Moderno") in lista_temas
           else 0
       )
-
       prev_fundo_app = st.selectbox(
           "🖼️ Papel de Parede / Tema do Aplicativo Principal",
           lista_temas,
@@ -962,7 +964,6 @@ elif menu == "⚙️ Configuração":
           value=cfg.get("url_papel_parede", ""),
           placeholder="https://exemplo.com/fundo.jpg",
       )
-
       tamanhos_disponiveis = ["14px", "15px", "16px", "18px", "20px"]
       idx_tam = (
           tamanhos_disponiveis.index(cfg.get("tamanho_fonte", "16px"))
@@ -972,7 +973,6 @@ elif menu == "⚙️ Configuração":
       prev_tamanho = st.selectbox(
           "📏 Tamanho da Fonte Global", tamanhos_disponiveis, index=idx_tam
       )
-
       prev_cor_texto = st.text_input(
           "✍️ Cor do Texto (Hex ou Nome)",
           value=cfg.get("cor_texto", "#31333F"),
@@ -981,7 +981,6 @@ elif menu == "⚙️ Configuração":
           "📊 Cor de Fundo das Tabelas",
           value=cfg.get("cor_fundo_tabela", "#f9f9f9"),
       )
-
       st.markdown("<br>", unsafe_allow_html=True)
       if st.button(
           "💾 Aplicar e Guardar Configurações Definitivas", type="primary"
@@ -1028,11 +1027,9 @@ elif menu == "⚙️ Configuração":
     )
     st.markdown(preview_html, unsafe_allow_html=True)
 
-
 # --- 2. CONSULTAR STOCK & KPIs ---
 elif menu == "🍲 Consultar Stock & Setores":
   st.markdown("## 🍲 Consulta de Stock, Lotes & Indicadores (KPIs)")
-
   hoje_str = datetime.date.today().strftime("%Y-%m-%d")
   total_skus = len(df)
   total_qtd = int(df["Quantidade"].sum()) if not df.empty else 0
@@ -1050,7 +1047,6 @@ elif menu == "🍲 Consultar Stock & Setores":
   k4.metric("🚨 Lotes Vencidos / Vencendo", vencidos, delta_color="inverse")
 
   st.markdown("---")
-
   setor_filtro = st.selectbox(
       "Filtrar por Setor", ["Todos os Setores"] + st.session_state.setores
   )
@@ -1089,7 +1085,6 @@ elif menu == "🍲 Consultar Stock & Setores":
         "Altere apenas o valor da coluna **Quantidade** diretamente na"
         " tabela abaixo e clique em **Salvar Quantidades**."
     )
-
     df_edit_base = df_f.copy()
     colunas_editor = [
         c
@@ -1104,7 +1099,6 @@ elif menu == "🍲 Consultar Stock & Setores":
         ]
         if c in df_edit_base.columns
     ]
-
     df_editado = st.data_editor(
         df_edit_base[colunas_editor],
         use_container_width=True,
@@ -1112,20 +1106,17 @@ elif menu == "🍲 Consultar Stock & Setores":
         key="editor_qtd_admin",
         disabled=[c for c in colunas_editor if c != "Quantidade"],
     )
-
     if st.button("💾 Salvar Quantidades", type="primary"):
       recarregar_estoque_fresco()
       df_est = st.session_state.estoque
       data_atual = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
       alteracoes = 0
-
       for _, linha_ed in df_editado.iterrows():
         nova_qtd = int(
             pd.to_numeric(linha_ed["Quantidade"], errors="coerce") or 0
         )
         if nova_qtd < 0:
           nova_qtd = 0
-
         mask = (
             df_est["Codigo_Barras"].astype(str).str.strip()
             == str(linha_ed["Codigo_Barras"]).strip()
@@ -1138,7 +1129,6 @@ elif menu == "🍲 Consultar Stock & Setores":
               df_est["Lote"].astype(str).str.strip()
               == str(linha_ed["Lote"]).strip()
           )
-
         if mask.any():
           idx_alvo = df_est[mask].index[0]
           qtd_anterior = int(df_est.loc[idx_alvo, "Quantidade"])
@@ -1147,7 +1137,6 @@ elif menu == "🍲 Consultar Stock & Setores":
             df_est.loc[idx_alvo, "Ultima_Modificacao"] = data_atual
             df_est.loc[idx_alvo, "Modificado_Por"] = st.session_state.username
             alteracoes += 1
-
             nova_hist = pd.DataFrame(
                 [[
                     data_atual,
@@ -1161,7 +1150,6 @@ elif menu == "🍲 Consultar Stock & Setores":
             st.session_state.historico = pd.concat(
                 [st.session_state.historico, nova_hist], ignore_index=True
             )
-
       if alteracoes > 0:
         salvar_estoque()
         salvar_historico()
@@ -1170,13 +1158,11 @@ elif menu == "🍲 Consultar Stock & Setores":
       else:
         st.info("Nenhuma alteração de quantidade foi feita.")
 
-
 # --- 3. ENTRADAS E SAÍDAS ---
 elif menu == "➕ Entradas / Saídas (Expedição)":
   st.markdown(
       "## ➕ Entradas, Saídas, Leitura por Câmara & Controlo FIFO (Lotes)"
   )
-
   if not permissoes_atuais.get("pode_movimentar", True):
     st.error("Sem permissão para movimentar stock.")
   else:
@@ -1210,7 +1196,6 @@ elif menu == "➕ Entradas / Saídas (Expedição)":
                 "Setor de Armazenamento", st.session_state.setores
             )
             m_min = st.number_input("Limite Mínimo", min_value=0, value=10)
-
           col_d1, col_d2 = st.columns(2)
           with col_d1:
             m_fab = st.date_input(
@@ -1220,7 +1205,6 @@ elif menu == "➕ Entradas / Saídas (Expedição)":
             m_val = st.date_input(
                 "Data de Validade", datetime.date.today(), key="novo_val"
             )
-
           if st.button("Guardar Novo Produto / Lote"):
             nome_limpo = m_nome.strip()
             cod_limpo = m_cod.strip()
@@ -1275,10 +1259,10 @@ elif menu == "➕ Entradas / Saídas (Expedição)":
                 )
                 st.rerun()
 
-    st.markdown("<br>", unsafe_allow_html=True)
+      st.markdown("<br>", unsafe_allow_html=True)
+
     with st.container(border=True):
       st.subheader("📦 Movimentar Stock (Entrada / Saída com Regra FIFO)")
-
       if not df.empty:
         df_fifo = df.sort_values(by="Validade", ascending=True)
         produto_sugestao = df_fifo.iloc[0]["Produto"]
@@ -1301,7 +1285,6 @@ elif menu == "➕ Entradas / Saídas (Expedição)":
       )
 
       produto_selecionado = None
-
       if modo_mov == "Selecionar na Lista":
         if not df.empty:
           produto_selecionado = st.selectbox(
@@ -1312,50 +1295,50 @@ elif menu == "➕ Entradas / Saídas (Expedição)":
             "💡 Clique abaixo para abrir a câmara traseira. Ao apontar para"
             " a etiqueta, o código será lido instantaneamente:"
         )
-
         scanner_html = """
-            <div style="text-align: center; background: #f8f9fa; padding: 15px; border-radius: 12px; border: 1px solid #ddd;">
-                <div id="reader" style="width:100%; max-width:320px; margin:auto; border-radius: 8px; overflow: hidden;"></div>
-                <br>
-                <button id="start-btn" onclick="startScanner()" style="width:100%; padding:14px; background:#28a745; color:white; border:none; border-radius:8px; font-weight:bold; font-size:16px; cursor:pointer;">📸 Ligar Câmara Traseira</button>
-                <button id="stop-btn" onclick="stopScanner()" style="display:none; width:100%; padding:14px; background:#dc3545; color:white; border:none; border-radius:8px; font-weight:bold; font-size:16px; cursor:pointer; margin-top:10px;">🛑 Desligar Câmara</button>
-            </div>
-            <script src="https://unpkg.com/html5-qrcode"></script>
-            <script>
-            let html5QrCode = null;
-            function startScanner() {
-                document.getElementById('start-btn').style.display = 'none';
-                document.getElementById('stop-btn').style.display = 'block';
-                html5QrCode = new Html5Qrcode("reader");
-                html5QrCode.start(
-                    { facingMode: "environment" },
-                    { fps: 15, qrbox: { width: 250, height: 120 } },
-                    (decodedText, decodedResult) => {
-                        html5QrCode.stop().then(() => {
-                            window.parent.location.search = '?scanned_code=' + encodeURIComponent(decodedText);
-                        }).catch(err => {
-                            window.parent.location.search = '?scanned_code=' + encodeURIComponent(decodedText);
+                <div style="text-align: center; background: #f8f9fa; padding: 15px; border-radius: 12px; border: 1px solid #ddd;">
+                    <div id="reader" style="width:100%; max-width:320px; margin:auto; border-radius: 8px; overflow: hidden;"></div>
+                    <br>
+                    <button id="start-btn" onclick="startScanner()" style="width:100%; padding:14px; background:#28a745; color:white; border:none; border-radius:8px; font-weight:bold; font-size:16px; cursor:pointer;">📸 Ligar Câmara Traseira</button>
+                    <button id="stop-btn" onclick="stopScanner()" style="display:none; width:100%; padding:14px; background:#dc3545; color:white; border:none; border-radius:8px; font-weight:bold; font-size:16px; cursor:pointer; margin-top:10px;">🛑 Desligar Câmara</button>
+                </div>
+                <script src="https://unpkg.com/html5-qrcode"></script>
+                <script>
+                    let html5QrCode = null;
+                    function startScanner() {
+                        document.getElementById('start-btn').style.display = 'none';
+                        document.getElementById('stop-btn').style.display = 'block';
+                        html5QrCode = new Html5Qrcode("reader");
+                        html5QrCode.start(
+                            { facingMode: "environment" },
+                            { fps: 15, qrbox: { width: 250, height: 120 } },
+                            (decodedText, decodedResult) => {
+                                html5QrCode.stop().then(() => {
+                                    window.parent.location.search = '?scanned_code=' + encodeURIComponent(decodedText);
+                                }).catch(err => {
+                                    window.parent.location.search = '?scanned_code=' + encodeURIComponent(decodedText);
+                                });
+                            },
+                            (errorMessage) => {}
+                        ).catch(err => {
+                            alert("Erro ao aceder à câmara: " + err);
+                            document.getElementById('start-btn').style.display = 'block';
+                            document.getElementById('stop-btn').style.display = 'none';
                         });
-                    },
-                    (errorMessage) => {}
-                ).catch(err => {
-                    alert("Erro ao aceder à câmara: " + err);
-                    document.getElementById('start-btn').style.display = 'block';
-                    document.getElementById('stop-btn').style.display = 'none';
-                });
-            }
-            function stopScanner() {
-                if (html5QrCode) {
-                    html5QrCode.stop().then(() => {
-                        document.getElementById('start-btn').style.display = 'block';
-                        document.getElementById('stop-btn').style.display = 'none';
-                    }).catch(err => { console.log(err); });
-                }
-            }
-            </script>
-            """
+                    }
+                    function stopScanner() {
+                        if (html5QrCode) {
+                            html5QrCode.stop().then(() => {
+                                document.getElementById('start-btn').style.display = 'block';
+                                document.getElementById('stop-btn').style.display = 'none';
+                            }).catch(err => {
+                                console.log(err);
+                            });
+                        }
+                    }
+                </script>
+                """
         components.html(scanner_html, height=420)
-
         cod_lido = st.session_state.get("codigo_lido_ativo", "")
         if cod_lido:
           match = df[
@@ -1388,13 +1371,9 @@ elif menu == "➕ Entradas / Saídas (Expedição)":
         st.markdown("---")
         idx_ref = df[df["Produto"] == produto_selecionado].index[0]
         lote_atual_prod = str(df.loc[idx_ref, "Lote"])
-
         tipo_op = st.radio(
-            "Operação",
-            ["Recebimento (Entrada)", "Baixa (Saída)"],
-            horizontal=True,
+            "Operação", ["Recebimento (Entrada)", "Baixa (Saída)"], horizontal=True
         )
-
         col_q1, col_q2, col_q3 = st.columns(3)
         with col_q1:
           qtd_op = st.number_input(
@@ -1425,7 +1404,6 @@ elif menu == "➕ Entradas / Saídas (Expedição)":
             if len(match_idx) == 0:
               st.error("⚠️ Produto não encontrado ao atualizar o stock.")
               st.stop()
-
             idx = match_idx[0]
             setor_reg = df_est.loc[idx, "Setor"]
             data_atual = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
@@ -1453,7 +1431,6 @@ elif menu == "➕ Entradas / Saídas (Expedição)":
 
             df_est.loc[idx, "Ultima_Modificacao"] = data_atual
             df_est.loc[idx, "Modificado_Por"] = st.session_state.username
-
             nova_hist = pd.DataFrame(
                 [[
                     data_atual,
@@ -1467,10 +1444,8 @@ elif menu == "➕ Entradas / Saídas (Expedição)":
             st.session_state.historico = pd.concat(
                 [st.session_state.historico, nova_hist], ignore_index=True
             )
-
             salvar_estoque()
             salvar_historico()
-
             st.success(
                 f"Operação de {acao} registada com sucesso no setor"
                 f" **{setor_reg}**!"
@@ -1479,7 +1454,6 @@ elif menu == "➕ Entradas / Saídas (Expedição)":
               del st.session_state["codigo_lido_ativo"]
             st.rerun()
 
-
 # --- 3.1 GERAR ETIQUETAS DE CÓDIGOS DE BARRAS ---
 elif menu == "🏷️ Gerar Etiquetas (Lotes)":
   st.markdown("## 🏷️ Módulo de Geração e Impressão de Etiquetas de Lotes")
@@ -1487,7 +1461,6 @@ elif menu == "🏷️ Gerar Etiquetas (Lotes)":
       "Selecione um produto abaixo para gerar cartões de etiquetas prontos a"
       " imprimir para colar nas caixas ou produtos acabados."
   )
-
   if df.empty:
     st.info("Nenhum produto cadastrado.")
   else:
@@ -1497,7 +1470,6 @@ elif menu == "🏷️ Gerar Etiquetas (Lotes)":
     qtd_etiquetas = st.number_input(
         "Número de Cópias de Etiquetas", min_value=1, max_value=100, value=5
     )
-
     row_prod = df[df["Produto"] == prod_etq].iloc[0]
     c_barras = row_prod["Codigo_Barras"]
     lote_prod = row_prod.get("Lote", "N/A")
@@ -1506,7 +1478,6 @@ elif menu == "🏷️ Gerar Etiquetas (Lotes)":
 
     st.markdown("---")
     st.subheader("👁️ Pré-visualização da Etiqueta Térmica")
-
     etiquetas_html = ""
     for _ in range(int(qtd_etiquetas)):
       etiquetas_html += f"""
@@ -1520,7 +1491,6 @@ elif menu == "🏷️ Gerar Etiquetas (Lotes)":
                 <div style="text-align: center; font-size: 12px;">{c_barras}</div>
             </div>
             """
-
     st.markdown(etiquetas_html, unsafe_allow_html=True)
     st.markdown("<br>", unsafe_allow_html=True)
     st.info(
@@ -1528,7 +1498,6 @@ elif menu == "🏷️ Gerar Etiquetas (Lotes)":
         " para imprimir esta página diretamente numa impressora de etiquetas"
         " térmica ou comum."
     )
-
 
 # --- 4. GESTÃO DE PEDIDOS & CHECK-LIST ---
 elif menu == "📋 Gestão de Pedidos & Check-list":
@@ -1546,13 +1515,11 @@ elif menu == "📋 Gestão de Pedidos & Check-list":
           ["Carregar Ficheiro de Talão", "Apenas Inserção Manual"],
           horizontal=True,
       )
-
       img_ped = None
       if tipo_cap == "Carregar Ficheiro de Talão":
         img_ped = st.file_uploader(
             "Ficheiro de imagem do talão", type=["png", "jpg", "jpeg"]
         )
-
       cli_nome = st.text_input(
           "Nome do Cliente / Destino",
           value="Neriah Comércio",
@@ -1604,14 +1571,12 @@ elif menu == "📋 Gestão de Pedidos & Check-list":
 
       st.markdown("---")
       st.subheader("2. Adicionar ou Ajustar Itens do Pedido")
-
       modo_add_ped = st.radio(
           "Como adicionar o item?",
           ["Selecionar do Stock", "Digitar Nome Manualmente"],
           horizontal=True,
           key="modo_add_pedido",
       )
-
       c_p1, c_p2 = st.columns([2, 1])
       with c_p1:
         if modo_add_ped == "Selecionar do Stock" and not df.empty:
@@ -1648,35 +1613,35 @@ elif menu == "📋 Gestão de Pedidos & Check-list":
               st.session_state.temp_itens.pop(idx_t)
               st.rerun()
 
-        st.markdown("<br>", unsafe_allow_html=True)
-        if st.button(
-            "🚀 Gerar Pedido e Abrir Janela de Separação", type="primary"
-        ):
-          if cli_nome and cli_nome.strip():
-            pid = f"Pedido_{datetime.datetime.now().strftime('%H%M%S')}"
-            st.session_state.pedidos_ativos[pid] = {
-                "cliente": cli_nome.strip(),
-                "data_criacao": datetime.datetime.now().strftime(
-                    "%Y-%m-%d %H:%M"
-                ),
-                "itens": [
-                    {
-                        "produto": i["produto"],
-                        "qtd_pedida": int(i["qtd"]),
-                        "qtd_separada": 0,
-                    }
-                    for i in st.session_state.temp_itens
-                ],
-                "concluido": False,
-            }
-            st.session_state.temp_itens = []
-            st.success(
-                f"🎉 Pedido '{pid}' gerado com sucesso! Vá para a aba 'Ver"
-                " Pedidos Salvos & Ativos' para iniciar a separação."
-            )
-            st.rerun()
-          else:
-            st.error("Por favor, preencha o nome do cliente/destino.")
+      st.markdown("<br>", unsafe_allow_html=True)
+      if st.button(
+          "🚀 Gerar Pedido e Abrir Janela de Separação", type="primary"
+      ):
+        if cli_nome and cli_nome.strip():
+          pid = f"Pedido_{datetime.datetime.now().strftime('%H%M%S')}"
+          st.session_state.pedidos_ativos[pid] = {
+              "cliente": cli_nome.strip(),
+              "data_criacao": datetime.datetime.now().strftime(
+                  "%Y-%m-%d %H:%M"
+              ),
+              "itens": [
+                  {
+                      "produto": i["produto"],
+                      "qtd_pedida": int(i["qtd"]),
+                      "qtd_separada": 0,
+                  }
+                  for i in st.session_state.temp_itens
+              ],
+              "concluido": False,
+          }
+          st.session_state.temp_itens = []
+          st.success(
+              f"🎉 Pedido '{pid}' gerado com sucesso! Vá para a aba 'Ver"
+              " Pedidos Salvos & Ativos' para iniciar a separação."
+          )
+          st.rerun()
+        else:
+          st.error("Por favor, preencha o nome do cliente/destino.")
 
   with sub_tab2:
     st.subheader("📦 Lista de Todos os Pedidos Salvos e Ativos")
@@ -1691,7 +1656,6 @@ elif menu == "📋 Gestão de Pedidos & Check-list":
         df_est = st.session_state.estoque
         erro_stk = False
         itens_para_abater = []
-
         for item in dados_pedido["itens"]:
           p_n = item["produto"]
           q_s = int(item["qtd_pedida"])
@@ -1715,7 +1679,6 @@ elif menu == "📋 Gestão de Pedidos & Check-list":
                   f" {df_est.loc[r_idx, 'Setor']} (Disponível: {saldo},"
                   f" Pedido: {q_s})!"
               )
-
         if not erro_stk:
           data_atual = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
           for r_idx, p_n, q_s, setor_prod in itens_para_abater:
@@ -1724,7 +1687,6 @@ elif menu == "📋 Gestão de Pedidos & Check-list":
             )
             df_est.loc[r_idx, "Ultima_Modificacao"] = data_atual
             df_est.loc[r_idx, "Modificado_Por"] = st.session_state.username
-
             nova_hist = pd.DataFrame(
                 [[
                     data_atual,
@@ -1738,7 +1700,6 @@ elif menu == "📋 Gestão de Pedidos & Check-list":
             st.session_state.historico = pd.concat(
                 [st.session_state.historico, nova_hist], ignore_index=True
             )
-
           salvar_estoque()
           salvar_historico()
           dados_pedido["concluido"] = True
@@ -1752,7 +1713,6 @@ elif menu == "📋 Gestão de Pedidos & Check-list":
             else "⏳ Em Andamento (Separação)"
         )
         data_criacao = pdata.get("data_criacao", "Data não registada")
-
         with st.expander(
             f"📦 {pid} — Cliente: **{pdata['cliente']}** [{status_txt}]"
             f" (Criado em: {data_criacao})",
@@ -1770,41 +1730,41 @@ elif menu == "📋 Gestão de Pedidos & Check-list":
                 horizontal=True,
             )
 
-            scan_codigo = st.text_input(
-                f"🔍 Código de Barras / Leitor ({pid})",
-                key=f"input_sep_codigo_{pid}",
-                placeholder="Passe o leitor ou digite...",
-            ).strip()
-            if scan_codigo:
-              match_bar = df[
-                  df["Codigo_Barras"].astype(str).str.strip() == scan_codigo
-              ]
-              if not match_bar.empty:
-                nome_prod_encontrado = match_bar.iloc[0]["Produto"]
-                setor_encontrado = match_bar.iloc[0]["Setor"]
-                achou_no_pedido = False
-                for itm in pdata["itens"]:
-                  if itm["produto"] == nome_prod_encontrado:
-                    achou_no_pedido = True
-                    if itm["qtd_separada"] < itm["qtd_pedida"]:
-                      itm["qtd_separada"] += 1
-                      st.toast(
-                          f"✔️ Separado 1 {nome_prod_encontrado} [Setor:"
-                          f" {setor_encontrado}]"
-                          f" ({itm['qtd_separada']}/{itm['qtd_pedida']})"
-                      )
-                    else:
-                      st.warning(
-                          f"O item {nome_prod_encontrado} já está completo neste"
-                          " pedido!"
-                      )
-                if not achou_no_pedido:
-                  st.error(
-                      f"O produto '{nome_prod_encontrado}' (Setor:"
-                      f" {setor_encontrado}) não pertence a este pedido!"
-                  )
-              else:
-                st.error("⚠️ Código de barras desconhecido no sistema!")
+          scan_codigo = st.text_input(
+              f"🔍 Código de Barras / Leitor ({pid})",
+              key=f"input_sep_codigo_{pid}",
+              placeholder="Passe o leitor ou digite...",
+          ).strip()
+          if scan_codigo:
+            match_bar = df[
+                df["Codigo_Barras"].astype(str).str.strip() == scan_codigo
+            ]
+            if not match_bar.empty:
+              nome_prod_encontrado = match_bar.iloc[0]["Produto"]
+              setor_encontrado = match_bar.iloc[0]["Setor"]
+              achou_no_pedido = False
+              for itm in pdata["itens"]:
+                if itm["produto"] == nome_prod_encontrado:
+                  achou_no_pedido = True
+                  if itm["qtd_separada"] < itm["qtd_pedida"]:
+                    itm["qtd_separada"] += 1
+                    st.toast(
+                        f"✔️ Separado 1 {nome_prod_encontrado} [Setor:"
+                        f" {setor_encontrado}]"
+                        f" ({itm['qtd_separada']}/{itm['qtd_pedida']})"
+                    )
+                  else:
+                    st.warning(
+                        f"O item {nome_prod_encontrado} já está completo neste"
+                        " pedido!"
+                    )
+              if not achou_no_pedido:
+                st.error(
+                    f"O produto '{nome_prod_encontrado}' (Setor:"
+                    f" {setor_encontrado}) não pertence a este pedido!"
+                )
+            else:
+              st.error("⚠️ Código de barras desconhecido no sistema!")
 
           st.markdown("---")
           todos_ok = True
@@ -1812,14 +1772,12 @@ elif menu == "📋 Gestão de Pedidos & Check-list":
             p_name = item["produto"]
             m_qtd = int(item["qtd_pedida"])
             a_qtd = int(item["qtd_separada"])
-
             match_stk = df[df["Produto"] == p_name]
             setor_item = (
                 match_stk.iloc[0]["Setor"]
                 if not match_stk.empty
                 else "Manual/Outros"
             )
-
             estilo_cor = (
                 "color: #28a745; font-weight: bold; background-color: #e8f5e9;"
                 " padding: 4px 8px; border-radius: 4px;"
@@ -1858,7 +1816,6 @@ elif menu == "📋 Gestão de Pedidos & Check-list":
               todos_ok = False
 
           st.markdown("<br>", unsafe_allow_html=True)
-
           if pdata["concluido"]:
             st.success("✅ **Pedido Finalizado e Baixado nos Setores!**")
           elif not todos_ok:
@@ -1880,14 +1837,16 @@ elif menu == "📋 Gestão de Pedidos & Check-list":
                   st.success("✅ Baixa efetuada!")
                   st.rerun()
 
-
 # --- 5. GESTÃO DE CLIENTES & PEDIDOS ---
 elif menu == "👥 Gestão de Clientes & Pedidos":
   st.markdown("## 👥 Gestão de Clientes & Controlo de Pedidos")
-  tab_cli1, tab_cli2, tab_cli3 = st.tabs([
+  tab_cli1, tab_cli2, tab_cli3, tab_cli4 = st.tabs([
       "🏢 Cadastrar & Listar Clientes",
       "📦 Controlo de Pedidos dos Clientes",
       "📊 Relatório Mensal por Cliente",
+      f"🛒 Pedidos do Portal ({novos_pedidos_portal})"
+      if novos_pedidos_portal > 0
+      else "🛒 Pedidos do Portal",
   ])
 
   with tab_cli1:
@@ -1895,10 +1854,11 @@ elif menu == "👥 Gestão de Clientes & Pedidos":
       st.subheader("➕ Registar Novo Cliente")
       c_razao = st.text_input("Razão Social").strip()
       c_fantasia = st.text_input("Nome Fantasia").strip()
-      c_cnpj = st.text_input("CNPJ", placeholder="00.000.000/0001-00").strip()
+      c_cnpj = st.text_input(
+          "CNPJ", placeholder="00.000.000/0001-00"
+      ).strip()
       c_end = st.text_area("Endereço Completo").strip()
       c_cont = st.text_input("Contacto (Telefone / E-mail)").strip()
-
       if st.button("💾 Guardar Novo Cliente", type="primary"):
         if c_razao and c_cnpj:
           cnpj_existente = any(
@@ -2067,7 +2027,6 @@ elif menu == "👥 Gestão de Clientes & Pedidos":
                   "Quantidade": itm["quantidade"],
                   "Status": ped["status"],
               })
-
           df_rel = pd.DataFrame(dados_tabela)
           st.dataframe(df_rel, use_container_width=True)
 
@@ -2078,25 +2037,23 @@ elif menu == "👥 Gestão de Clientes & Pedidos":
                   f" ({filtro_mes}) em CSV"
               ),
               data=csv_rel,
-              file_name=(
-                  f"relatorio_cliente_{filtro_cli_rel}_{filtro_mes}.csv"
-              ),
+              file_name=f"relatorio_cliente_{filtro_cli_rel}_{filtro_mes}.csv",
               mime="text/csv",
           )
         else:
-          st.info("Nenhum pedido encontrado para este cliente no mês selecionado.")
+          st.info(
+              "Nenhum pedido encontrado para este cliente no mês selecionado."
+          )
 
+  with tab_cli4:
+    exibir_central_pedidos_clientes()
 
 # --- 6. MENSAGENS (TEMPO REAL) ---
 elif menu.startswith("💬 Mensagens"):
   st.markdown("## 💬 Central de Mensagens & Bate-Papo Interno")
-
   recarregar_mensagens_frescas()
-
   utilizadores_disponiveis = [
-      u
-      for u in st.session_state.users.keys()
-      if u != st.session_state.username
+      u for u in st.session_state.users.keys() if u != st.session_state.username
   ]
 
   if not utilizadores_disponiveis:
@@ -2105,13 +2062,11 @@ elif menu.startswith("💬 Mensagens"):
     destinatario = st.selectbox(
         "👥 Selecione o Utilizador para Conversar", utilizadores_disponiveis
     )
-
     st.markdown("---")
     st.markdown(f"### 💬 Conversa com: **{destinatario}**")
 
     def renderizar_conversa(user_atual, outro_user):
       recarregar_mensagens_frescas()
-
       alterado = False
       for m in st.session_state.mensagens:
         if (
@@ -2132,7 +2087,6 @@ elif menu.startswith("💬 Mensagens"):
               or (m["de"] == outro_user and m["para"] == user_atual)
           )
       ]
-
       chat_container = st.container(height=350)
       with chat_container:
         if not conversa:
@@ -2143,7 +2097,6 @@ elif menu.startswith("💬 Mensagens"):
             texto = msg["texto"]
             data_envio = msg["data"]
             ficheiro_info = msg.get("ficheiro", None)
-
             if remetente == user_atual:
               st.markdown(
                   f"<div style='text-align: right; background-color: #d1e7dd; color: #111; padding: 10px; border-radius: 10px; margin: 5px 0; margin-left: 20%;'>"
@@ -2182,8 +2135,9 @@ elif menu.startswith("💬 Mensagens"):
       chat_ao_vivo()
     else:
       renderizar_conversa(st.session_state.username, destinatario)
-      if st.button("🔄 Atualizar Mensagens Agora"):
-        st.rerun()
+
+    if st.button("🔄 Atualizar Mensagens Agora"):
+      st.rerun()
 
     st.markdown("<br>", unsafe_allow_html=True)
     with st.form(key="form_envio_msg", clear_on_submit=True):
@@ -2194,7 +2148,6 @@ elif menu.startswith("💬 Mensagens"):
           "📎 Anexar Ficheiro", type=["png", "jpg", "jpeg", "pdf", "csv", "txt"]
       )
       btn_enviar = st.form_submit_button("🚀 Enviar Mensagem", type="primary")
-
       if btn_enviar:
         if texto_msg.strip() or anexo_arquivo:
           d_arquivo = None
@@ -2202,14 +2155,14 @@ elif menu.startswith("💬 Mensagens"):
             bytes_arq = anexo_arquivo.read()
             b64_arq = base64.b64encode(bytes_arq).decode("utf-8")
             d_arquivo = {"nome": anexo_arquivo.name, "dados": b64_arq}
-
           recarregar_mensagens_frescas()
-
           nova_msg = {
               "de": st.session_state.username,
               "para": destinatario,
               "texto": (
-                  texto_msg.strip() if texto_msg.strip() else "[Ficheiro Anexado]"
+                  texto_msg.strip()
+                  if texto_msg.strip()
+                  else "[Ficheiro Anexado]"
               ),
               "data": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
               "lida": False,
@@ -2222,7 +2175,6 @@ elif menu.startswith("💬 Mensagens"):
         else:
           st.error("Escreva uma mensagem ou anexe um ficheiro.")
 
-
 # --- 7. RELATÓRIOS & ROMANEIOS ---
 elif menu == "📊 Romaneios & Relatórios":
   st.markdown("## 📊 Romaneios & Relatórios por Período")
@@ -2230,7 +2182,6 @@ elif menu == "📊 Romaneios & Relatórios":
       "Selecione o tipo de relatório e o intervalo de datas desejado para gerar"
       " um romaneio organizado."
   )
-
   tipo_relatorio = st.selectbox(
       "Tipo de Relatório",
       [
@@ -2239,7 +2190,6 @@ elif menu == "📊 Romaneios & Relatórios":
           "Posição Atual do Stock (Geral / Setor)",
       ],
   )
-
   col_dt1, col_dt2 = st.columns(2)
   with col_dt1:
     data_inicio = st.date_input(
@@ -2253,7 +2203,6 @@ elif menu == "📊 Romaneios & Relatórios":
   else:
     dt_ini_str = data_inicio.strftime("%Y-%m-%d")
     dt_fim_str = data_fim.strftime("%Y-%m-%d")
-
     df_relatorio = pd.DataFrame()
     titulo_rel = tipo_relatorio
 
@@ -2265,7 +2214,6 @@ elif menu == "📊 Romaneios & Relatórios":
             (hist_df["_data_apenas"] >= dt_ini_str)
             & (hist_df["_data_apenas"] <= dt_fim_str)
         ].drop(columns=["_data_apenas"])
-
     elif tipo_relatorio == "Pedidos de Clientes (por Data)":
       linhas_ped = []
       for ped in st.session_state.clientes_pedidos:
@@ -2281,7 +2229,6 @@ elif menu == "📊 Romaneios & Relatórios":
                 "Status": ped.get("status", ""),
             })
       df_relatorio = pd.DataFrame(linhas_ped)
-
     else:
       setor_rel = st.selectbox(
           "Filtrar Stock por Setor",
@@ -2308,7 +2255,6 @@ elif menu == "📊 Romaneios & Relatórios":
       df_relatorio = stk_df[colunas_uteis]
 
     st.markdown("---")
-
     if df_relatorio.empty:
       st.info(
           f"ℹ️ Nenhum registo encontrado entre **{dt_ini_str}** e"
@@ -2350,13 +2296,11 @@ elif menu == "📊 Romaneios & Relatórios":
                 </table>
             </div>
             """
-
       st.markdown("### 🖨️ Romaneio Formatado (Pronto para Imprimir / PDF)")
       st.markdown(romaneio_html, unsafe_allow_html=True)
 
       st.markdown("<br>", unsafe_allow_html=True)
       c_exp1, c_exp2 = st.columns(2)
-
       with c_exp1:
         csv_limpo = df_relatorio.to_csv(index=False).encode("utf-8-sig")
         st.download_button(
@@ -2366,7 +2310,6 @@ elif menu == "📊 Romaneios & Relatórios":
             mime="text/csv",
             use_container_width=True,
         )
-
       with c_exp2:
         html_completo = f"""
                 <!DOCTYPE html>
@@ -2382,13 +2325,11 @@ elif menu == "📊 Romaneios & Relatórios":
             mime="text/html",
             use_container_width=True,
         )
-
       st.caption(
           "💡 Dica: Ao abrir o ficheiro HTML formatado no navegador, basta"
           " usar Imprimir (Ctrl+P) e escolher 'Salvar como PDF' para ter um"
           " documento visualmente limpo."
       )
-
 
 # --- 8. HISTÓRICO ---
 elif menu == "📜 Histórico de Auditoria":
