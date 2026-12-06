@@ -271,6 +271,20 @@
       "disponivel_pedido": "Sim"
     }
   ],
-  "pedidos_clientes": [],
+  "pedidos_clientes": [
+    {
+      "id_pedido": "PED-20261206-224747",
+      "data_hora": "06/12/2026 22:47:47",
+      "id_cliente": "CLI-001",
+      "nome_cliente": "Mercado Exemplo Ltda",
+      "endereco_entrega": "Rua Principal, 100 - Centro",
+      "valor_total": 0.0,
+      "forma_pagamento": "Pagamento na Entrega",
+      "status_pagamento": "Pendente",
+      "status_pedido": "Novo",
+      "lido_admin": "Não",
+      "id_separacao": ""
+    }
+  ],
   "itens_pedido": []
 }
