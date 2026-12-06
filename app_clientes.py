@@ -151,7 +151,6 @@ with aba_pedido:
                     key=f"qtd_item_{idx}_{id_prod}",
                     label_visibility="collapsed",
                 )
-                )
 
                 if qtd > 0:
                     subtotal = round(int(qtd) * preco_unit, 2)
