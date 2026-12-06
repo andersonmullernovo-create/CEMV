@@ -18,6 +18,7 @@ def _estrutura_padrao() -> dict:
         "produtos": [],
         "pedidos_clientes": [],
         "itens_pedido": [],
+        "auditoria": [],
     }
 
 
