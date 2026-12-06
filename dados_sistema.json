@@ -317,6 +317,42 @@
       "quantidade": 1,
       "valor_unitario": 0.0,
       "subtotal": 0.0
+    },
+    {
+      "id_item_pedido": "PED-20261206-225536-01",
+      "id_pedido": "PED-20261206-225536",
+      "id_produto": "1290",
+      "nome_produto": "Calzone Nutella (12un)",
+      "quantidade": 1,
+      "valor_unitario": 0.0,
+      "subtotal": 0.0
+    },
+    {
+      "id_item_pedido": "PED-20261206-225536-02",
+      "id_pedido": "PED-20261206-225536",
+      "id_produto": "8",
+      "nome_produto": "Calzone Português (12un)",
+      "quantidade": 5,
+      "valor_unitario": 0.0,
+      "subtotal": 0.0
+    },
+    {
+      "id_item_pedido": "PED-20261206-225536-03",
+      "id_pedido": "PED-20261206-225536",
+      "id_produto": "2",
+      "nome_produto": "Calzone Quatro Queijos (12un)",
+      "quantidade": 5,
+      "valor_unitario": 0.0,
+      "subtotal": 0.0
+    },
+    {
+      "id_item_pedido": "PED-20261206-225536-04",
+      "id_pedido": "PED-20261206-225536",
+      "id_produto": "5",
+      "nome_produto": "Calzone Frango Mussarela (12un)",
+      "quantidade": 5,
+      "valor_unitario": 0.0,
+      "subtotal": 0.0
     }
   ]
 }
