@@ -294,9 +294,9 @@
       "valor_total": 0.0,
       "forma_pagamento": "Pagamento na Entrega",
       "status_pagamento": "Pendente",
-      "status_pedido": "Novo",
-      "lido_admin": "Não",
-      "id_separacao": ""
+      "status_pedido": "Em Separação",
+      "lido_admin": "Sim",
+      "id_separacao": "SEP-20261206-225712"
     }
   ],
   "itens_pedido": [
