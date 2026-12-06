@@ -211,12 +211,16 @@ def sincronizar_produtos_estoque(itens_estoque: list[dict]):
     Recebe a lista de itens do estoque no app principal e atualiza os produtos
     disponíveis no portal do cliente mantendo apenas id, nome, preço e disponibilidade.
     """
+    if itens_estoque is None:
+        return
+
     estado = carregar_estado()
     produtos_formatados = []
 
     for idx, item in enumerate(itens_estoque, start=1):
         nome = str(
             item.get("nome_produto")
+            or item.get("Produto")
             or item.get("produto")
             or item.get("nome")
             or ""
@@ -227,7 +231,7 @@ def sincronizar_produtos_estoque(itens_estoque: list[dict]):
         preco_raw = (
             item.get("preco_unitario")
             if item.get("preco_unitario") is not None
-            else item.get("preco", item.get("valor_unitario", 0.0))
+            else item.get("Preco_Unitario", item.get("preco", item.get("valor_unitario", 0.0)))
         )
         try:
             preco = float(str(preco_raw).replace("R$", "").replace(",", ".").strip())
@@ -238,8 +242,15 @@ def sincronizar_produtos_estoque(itens_estoque: list[dict]):
         if disponivel.lower() not in ("sim", "não", "nao"):
             disponivel = "Sim"
 
+        id_raw = (
+            item.get("id_produto")
+            or item.get("Codigo_Barras")
+            or item.get("codigo_barras")
+            or f"PROD-{idx:03d}"
+        )
+
         produtos_formatados.append({
-            "id_produto": str(item.get("id_produto") or f"PROD-{idx:03d}"),
+            "id_produto": str(id_raw).strip(),
             "nome_produto": nome,
             "preco_unitario": preco,
             "disponivel_pedido": disponivel,
