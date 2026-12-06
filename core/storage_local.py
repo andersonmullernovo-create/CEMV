@@ -1,4 +1,5 @@
 import base64
+from datetime import datetime
 import json
 from pathlib import Path
 import urllib.error
@@ -25,12 +26,9 @@ def _estrutura_padrao() -> dict:
 def _normalizar_estado(dados: dict | None) -> dict:
     base = _estrutura_padrao()
     if isinstance(dados, dict):
-        if isinstance(dados.get("produtos"), list):
-            base["produtos"] = dados["produtos"]
-        if isinstance(dados.get("pedidos_clientes"), list):
-            base["pedidos_clientes"] = dados["pedidos_clientes"]
-        if isinstance(dados.get("itens_pedido"), list):
-            base["itens_pedido"] = dados["itens_pedido"]
+        for chave in ("produtos", "pedidos_clientes", "itens_pedido", "auditoria"):
+            if isinstance(dados.get(chave), list):
+                base[chave] = dados[chave]
     return base
 
 
@@ -200,6 +198,28 @@ def salvar_estado(dados: dict):
                 ):
                     estado_novo["itens_pedido"].append(it_rem)
 
+            # Preserva registros de auditoria antigos para não perder histórico
+            chaves_aud = {
+                (
+                    str(a.get("Data", a.get("data_hora", ""))),
+                    str(a.get("Utilizador", a.get("usuario", ""))),
+                    str(a.get("Acao", a.get("acao", ""))),
+                    str(a.get("Item", a.get("detalhes", ""))),
+                    str(a.get("Quantidade", "")),
+                )
+                for a in estado_novo["auditoria"]
+            }
+            for a_rem in remoto_atual.get("auditoria", []):
+                chave_a = (
+                    str(a_rem.get("Data", a_rem.get("data_hora", ""))),
+                    str(a_rem.get("Utilizador", a_rem.get("usuario", ""))),
+                    str(a_rem.get("Acao", a_rem.get("acao", ""))),
+                    str(a_rem.get("Item", a_rem.get("detalhes", ""))),
+                    str(a_rem.get("Quantidade", "")),
+                )
+                if chave_a not in chaves_aud:
+                    estado_novo["auditoria"].append(a_rem)
+
             if not estado_novo["produtos"] and remoto_atual.get("produtos"):
                 estado_novo["produtos"] = remoto_atual["produtos"]
 
@@ -207,10 +227,35 @@ def salvar_estado(dados: dict):
         _salvar_local(estado_novo)
 
 
+def sincronizar_historico_auditoria(df_hist: pd.DataFrame):
+    """Salva o histórico de auditoria junto com o backup JSON (local + GitHub)."""
+    if df_hist is None or df_hist.empty:
+        return
+    estado = carregar_estado()
+    registros = []
+    for _, r in df_hist.iterrows():
+        registros.append({
+            "Data": str(r.get("Data", datetime.now().strftime("%Y-%m-%d %H:%M"))),
+            "Utilizador": str(r.get("Utilizador", "Sistema")),
+            "Acao": str(r.get("Acao", "")),
+            "Item": str(r.get("Item", "")),
+            "Quantidade": r.get("Quantidade", 0),
+        })
+    estado["auditoria"] = registros
+    salvar_estado(estado)
+
+
+def df_auditoria_backup() -> pd.DataFrame:
+    estado = carregar_estado()
+    if not estado.get("auditoria"):
+        return pd.DataFrame(columns=["Data", "Utilizador", "Acao", "Item", "Quantidade"])
+    return pd.DataFrame(estado["auditoria"])
+
+
 def sincronizar_produtos_estoque(itens_estoque: list[dict]):
     """
     Recebe a lista de itens do estoque no app principal e atualiza os produtos
-    disponíveis no portal do cliente mantendo apenas id, nome, preço e disponibilidade.
+    disponíveis no portal do cliente mantendo id, nome, preço e disponibilidade.
     """
     if itens_estoque is None:
         return
@@ -232,7 +277,10 @@ def sincronizar_produtos_estoque(itens_estoque: list[dict]):
         preco_raw = (
             item.get("preco_unitario")
             if item.get("preco_unitario") is not None
-            else item.get("Preco_Unitario", item.get("preco", item.get("valor_unitario", 0.0)))
+            else item.get(
+                "Preco_Unitario",
+                item.get("preco", item.get("valor_unitario", 0.0)),
+            )
         )
         try:
             preco = float(str(preco_raw).replace("R$", "").replace(",", ".").strip())
