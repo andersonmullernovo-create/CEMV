@@ -136,7 +136,7 @@ with aba_pedido:
             itens_selecionados = []
             total_parcial = 0.0
 
-            for _, row in df_catalogo.iterrows():
+            for idx, row in df_catalogo.iterrows():
                 id_prod = str(row["id_produto"])
                 nome_prod = str(row["nome_produto"])
                 preco_unit = float(row["preco_unitario"])
@@ -145,11 +145,12 @@ with aba_pedido:
                 c1.write(nome_prod)
                 c2.write(formatar_brl(preco_unit) if preco_unit > 0 else "Sob consulta")
                 qtd = c3.number_input(
-                    f"Qtd_{id_prod}",
+                    f"Qtd_{idx}_{id_prod}",
                     min_value=0,
                     step=1,
-                    key=f"qtd_item_{id_prod}",
+                    key=f"qtd_item_{idx}_{id_prod}",
                     label_visibility="collapsed",
+                )
                 )
 
                 if qtd > 0:
