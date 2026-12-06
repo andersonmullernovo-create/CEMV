@@ -5,8 +5,7 @@ import pandas as pd
 def obter_catalogo_cliente(df_produtos: pd.DataFrame) -> pd.DataFrame:
     """
     Filtra apenas os produtos liberados para venda ('disponivel_pedido' == 'Sim')
-    e retorna SOMENTE nome_produto e preco_unitario (ocultando estoque, lote,
-    validade e peso).
+    e retorna SOMENTE id_produto, nome_produto e preco_unitario.
     """
     colunas_saida = ["id_produto", "nome_produto", "preco_unitario"]
     if df_produtos is None or df_produtos.empty:
@@ -20,7 +19,7 @@ def obter_catalogo_cliente(df_produtos: pd.DataFrame) -> pd.DataFrame:
         return pd.DataFrame(columns=colunas_saida)
 
     df["preco_unitario"] = pd.to_numeric(df["preco_unitario"], errors="coerce").fillna(0.0)
-    df = df[df["preco_unitario"] > 0]
+    df = df[df["preco_unitario"] >= 0]
 
     disponiveis_colunas = [c for c in colunas_saida if c in df.columns]
     return df[disponiveis_colunas].reset_index(drop=True)
