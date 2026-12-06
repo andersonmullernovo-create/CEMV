@@ -1,5 +1,276 @@
 {
-  "produtos": [],
+  "produtos": [
+    {
+      "id_produto": "708",
+      "nome_produto": "Calzone Duo (12un)",
+      "preco_unitario": 0.0,
+      "disponivel_pedido": "Sim"
+    },
+    {
+      "id_produto": "1290",
+      "nome_produto": "Calzone Nutella (12un)",
+      "preco_unitario": 0.0,
+      "disponivel_pedido": "Sim"
+    },
+    {
+      "id_produto": "9",
+      "nome_produto": "Calzone Palmito Bechamel (12un)",
+      "preco_unitario": 0.0,
+      "disponivel_pedido": "Sim"
+    },
+    {
+      "id_produto": "35",
+      "nome_produto": "Calzone Frango Palmito (12un)",
+      "preco_unitario": 0.0,
+      "disponivel_pedido": "Sim"
+    },
+    {
+      "id_produto": "477",
+      "nome_produto": "Calzone Legumes (12un)",
+      "preco_unitario": 0.0,
+      "disponivel_pedido": "Sim"
+    },
+    {
+      "id_produto": "3",
+      "nome_produto": "Calzone Bolonhesa (12un)",
+      "preco_unitario": 0.0,
+      "disponivel_pedido": "Sim"
+    },
+    {
+      "id_produto": "8",
+      "nome_produto": "Calzone Português (12un)",
+      "preco_unitario": 0.0,
+      "disponivel_pedido": "Sim"
+    },
+    {
+      "id_produto": "705",
+      "nome_produto": "Calzone Frango Supremo (12un)",
+      "preco_unitario": 0.0,
+      "disponivel_pedido": "Sim"
+    },
+    {
+      "id_produto": "1272",
+      "nome_produto": "Calzone Frango Catupiry (12un)",
+      "preco_unitario": 0.0,
+      "disponivel_pedido": "Sim"
+    },
+    {
+      "id_produto": "2",
+      "nome_produto": "Calzone Quatro Queijos (12un)",
+      "preco_unitario": 0.0,
+      "disponivel_pedido": "Sim"
+    },
+    {
+      "id_produto": "5",
+      "nome_produto": "Calzone Frango Mussarela (12un)",
+      "preco_unitario": 0.0,
+      "disponivel_pedido": "Sim"
+    },
+    {
+      "id_produto": "12",
+      "nome_produto": "Calzone Filé 4 Queijos(12un)",
+      "preco_unitario": 0.0,
+      "disponivel_pedido": "Sim"
+    },
+    {
+      "id_produto": "4",
+      "nome_produto": "Calzone Calabresa Cheddar(12un)",
+      "preco_unitario": 0.0,
+      "disponivel_pedido": "Sim"
+    },
+    {
+      "id_produto": "472",
+      "nome_produto": "Calzone Calabresa Mussarela (12un)",
+      "preco_unitario": 0.0,
+      "disponivel_pedido": "Sim"
+    },
+    {
+      "id_produto": "13",
+      "nome_produto": "Calzone Camarão (12un)",
+      "preco_unitario": 0.0,
+      "disponivel_pedido": "Sim"
+    },
+    {
+      "id_produto": "14",
+      "nome_produto": "Calzone Carne Seca (12un)",
+      "preco_unitario": 0.0,
+      "disponivel_pedido": "Sim"
+    },
+    {
+      "id_produto": "19",
+      "nome_produto": "Pizza Quatro Queijos (4un)",
+      "preco_unitario": 0.0,
+      "disponivel_pedido": "Sim"
+    },
+    {
+      "id_produto": "20",
+      "nome_produto": "Pizza Calabresa (4un)",
+      "preco_unitario": 0.0,
+      "disponivel_pedido": "Sim"
+    },
+    {
+      "id_produto": "21",
+      "nome_produto": "Pizza Frango (4un)",
+      "preco_unitario": 0.0,
+      "disponivel_pedido": "Sim"
+    },
+    {
+      "id_produto": "1292",
+      "nome_produto": "Pizza Bacon (4un)",
+      "preco_unitario": 0.0,
+      "disponivel_pedido": "Sim"
+    },
+    {
+      "id_produto": "24",
+      "nome_produto": "Pizza Portuguesa (4un)",
+      "preco_unitario": 0.0,
+      "disponivel_pedido": "Sim"
+    },
+    {
+      "id_produto": "25",
+      "nome_produto": "Recheio Camarão (4un)",
+      "preco_unitario": 0.0,
+      "disponivel_pedido": "Sim"
+    },
+    {
+      "id_produto": "25",
+      "nome_produto": "Recheio Camarão (800g)",
+      "preco_unitario": 0.0,
+      "disponivel_pedido": "Sim"
+    },
+    {
+      "id_produto": "27",
+      "nome_produto": "Recheio Carne (800g)",
+      "preco_unitario": 0.0,
+      "disponivel_pedido": "Sim"
+    },
+    {
+      "id_produto": "28",
+      "nome_produto": "Recheio Frango (800g)",
+      "preco_unitario": 0.0,
+      "disponivel_pedido": "Sim"
+    },
+    {
+      "id_produto": "29",
+      "nome_produto": "Recheio Mussarela (800g)",
+      "preco_unitario": 0.0,
+      "disponivel_pedido": "Sim"
+    },
+    {
+      "id_produto": "821",
+      "nome_produto": "Recheio Calabresa (800g)",
+      "preco_unitario": 0.0,
+      "disponivel_pedido": "Sim"
+    },
+    {
+      "id_produto": "37",
+      "nome_produto": "Batata Palito (7mm) 2,25kg",
+      "preco_unitario": 0.0,
+      "disponivel_pedido": "Sim"
+    },
+    {
+      "id_produto": "42",
+      "nome_produto": "Batata Smile (1,5kg)",
+      "preco_unitario": 0.0,
+      "disponivel_pedido": "Sim"
+    },
+    {
+      "id_produto": "45",
+      "nome_produto": "Batata Crinkle (2kg)",
+      "preco_unitario": 0.0,
+      "disponivel_pedido": "Sim"
+    },
+    {
+      "id_produto": "49",
+      "nome_produto": "Batata Crosstrax (2,5kg)",
+      "preco_unitario": 0.0,
+      "disponivel_pedido": "Sim"
+    },
+    {
+      "id_produto": "831",
+      "nome_produto": "Massa Pastel (2un)",
+      "preco_unitario": 0.0,
+      "disponivel_pedido": "Sim"
+    },
+    {
+      "id_produto": "1141",
+      "nome_produto": "Churros Doce de Leite (2un)",
+      "preco_unitario": 0.0,
+      "disponivel_pedido": "Sim"
+    },
+    {
+      "id_produto": "1298",
+      "nome_produto": "Calzone Frango Proteico (12un)",
+      "preco_unitario": 0.0,
+      "disponivel_pedido": "Sim"
+    },
+    {
+      "id_produto": "1299",
+      "nome_produto": "Calzone Carne Proteico (12un)",
+      "preco_unitario": 0.0,
+      "disponivel_pedido": "Sim"
+    },
+    {
+      "id_produto": "1301",
+      "nome_produto": "Pizza Carne Proteico (4un)",
+      "preco_unitario": 0.0,
+      "disponivel_pedido": "Sim"
+    },
+    {
+      "id_produto": "1302",
+      "nome_produto": "Pizza Frango Proteico (4un)",
+      "preco_unitario": 0.0,
+      "disponivel_pedido": "Sim"
+    },
+    {
+      "id_produto": "1",
+      "nome_produto": "Calzone Chocolate (12un)",
+      "preco_unitario": 0.0,
+      "disponivel_pedido": "Sim"
+    },
+    {
+      "id_produto": "704",
+      "nome_produto": "Calzone Filé com Cheddar (12un)",
+      "preco_unitario": 0.0,
+      "disponivel_pedido": "Sim"
+    },
+    {
+      "id_produto": "1111",
+      "nome_produto": "MEG Calabresa (10un)",
+      "preco_unitario": 0.0,
+      "disponivel_pedido": "Sim"
+    },
+    {
+      "id_produto": "1112",
+      "nome_produto": "MEG Frango (10un)",
+      "preco_unitario": 0.0,
+      "disponivel_pedido": "Sim"
+    },
+    {
+      "id_produto": "1114",
+      "nome_produto": "MEG  Brócolis (10un)",
+      "preco_unitario": 0.0,
+      "disponivel_pedido": "Sim"
+    },
+    {
+      "id_produto": "1115",
+      "nome_produto": "MEG Chocolate (10un)",
+      "preco_unitario": 0.0,
+      "disponivel_pedido": "Sim"
+    },
+    {
+      "id_produto": "1116",
+      "nome_produto": "MEG Carne (10un)",
+      "preco_unitario": 0.0,
+      "disponivel_pedido": "Sim"
+    },
+    {
+      "id_produto": "1117",
+      "nome_produto": "MEG Frango Integral(10un)",
+      "preco_unitario": 0.0,
+      "disponivel_pedido": "Sim"
+    }
+  ],
   "pedidos_clientes": [],
   "itens_pedido": []
 }
