@@ -366,6 +366,15 @@
       "quantidade": 5,
       "valor_unitario": 0.0,
       "subtotal": 0.0
+    },
+    {
+      "id_item_pedido": "PED-20261207-215531-01",
+      "id_pedido": "PED-20261207-215531",
+      "id_produto": "1117",
+      "nome_produto": "MEG Frango Integral(10un)",
+      "quantidade": 2,
+      "valor_unitario": 0.0,
+      "subtotal": 0.0
     }
   ],
   "auditoria": []
