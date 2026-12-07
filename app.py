@@ -9,9 +9,12 @@ import streamlit.components.v1 as components
 
 from core.storage_local import (
     sincronizar_produtos_estoque,
+    sincronizar_historico_auditoria,
+    df_auditoria_backup,
     df_pedidos_portal,
     df_itens_pedido_portal,
     atualizar_pedido_portal,
+)
 )
 from core.pedidos_service import (
     contar_pedidos_nao_lidos,
