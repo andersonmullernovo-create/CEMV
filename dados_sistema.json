@@ -377,5 +377,20 @@
       "subtotal": 0.0
     }
   ],
-  "auditoria": []
+  "auditoria": [
+    {
+      "Data": "2026-12-07 21:57",
+      "Utilizador": "Sistema",
+      "Acao": "",
+      "Item": "MEG Frango Integral(10un)",
+      "Quantidade": 2
+    },
+    {
+      "Data": "2026-12-07 21:57",
+      "Utilizador": "Sistema",
+      "Acao": "",
+      "Item": "MEG Frango Integral(10un)",
+      "Quantidade": 2
+    }
+  ]
 }
