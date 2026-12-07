@@ -297,6 +297,19 @@
       "status_pedido": "Em Separação",
       "lido_admin": "Sim",
       "id_separacao": "SEP-20261206-225712"
+    },
+    {
+      "id_pedido": "PED-20261207-215531",
+      "data_hora": "07/12/2026 21:55:31",
+      "id_cliente": "CLI-001",
+      "nome_cliente": "Mercado Exemplo Ltda",
+      "endereco_entrega": "Rua Principal, 100 - Centro",
+      "valor_total": 0.0,
+      "forma_pagamento": "Pagamento na Entrega",
+      "status_pagamento": "Pendente",
+      "status_pedido": "Novo",
+      "lido_admin": "Não",
+      "id_separacao": ""
     }
   ],
   "itens_pedido": [
