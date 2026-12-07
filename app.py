@@ -29,12 +29,12 @@ except ImportError:
 
 # Configuração da página orientada ao setor alimentício
 st.set_page_config(
-    page_title="Gestão de Estoque",
+    page_title="Gestão de Estoque - CEU",
     page_icon="🍲",
     layout="wide",
 )
 
-# --- FICHEIROS DE PERSISTÊNCIA LOCAL (FALLBACK) ---
+# --- ARQUIVOS DE PERSISTÊNCIA LOCAL (FALLBACK) ---
 ARQ_ESTOQUE = "estoque_rbm_dados.csv"
 ARQ_SETORES = "setores_rbm_dados.json"
 ARQ_USERS = "users_rbm_dados.json"
@@ -46,7 +46,7 @@ ARQ_CLIENTES_PEDIDOS = "clientes_pedidos_dados.json"
 
 TEMAS_FUNDO = {
     "Gradiente Azul Moderno": "linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)",
-    "Industrial RBM / Aço Escovado": (
+    "Industrial CEU / Aço Escovado": (
         "linear-gradient(135deg, #2c3e50 0%, #34495e 100%)"
     ),
     "Modo Escuro Sofisticado": (
@@ -405,7 +405,7 @@ if "config_visual" not in st.session_state:
 
 if "historico" not in st.session_state:
     hist_padrao = pd.DataFrame(
-        columns=["Data", "Utilizador", "Acao", "Item", "Quantidade"]
+        columns=["Data", "Usuário", "Ação", "Item", "Quantidade"]
     )
     df_lido_hist = ler_df_persistente("historico", ARQ_HIST, hist_padrao)
     if df_lido_hist.empty:
@@ -426,11 +426,11 @@ if "mensagens" not in st.session_state:
 if "clientes" not in st.session_state:
     clientes_padrao = [
         {
-            "razao_social": "Neriah Comercio de Alimentos LTDA",
+            "razao_social": "Neriah Comércio de Alimentos LTDA",
             "nome_fantasia": "Neriah Comércio",
             "cnpj": "12.345.678/0001-99",
             "endereco": "Rua Principal, 100 - Florianópolis - SC",
-            "contacto": "(48) 99999-9999",
+            "contato": "(48) 99999-9999",
         }
     ]
     st.session_state.clientes = ler_json_persistente(
@@ -514,7 +514,7 @@ st.session_state.estoque["Limite_Minimo"] = (
 )
 atualizar_catalogo_cliente_pelo_estoque(st.session_state.estoque)
 
-# Capturar código vindo do leitor ótico da câmara em tempo real
+# Capturar código vindo do leitor óptico da câmera em tempo real
 if "scanned_code" in st.query_params:
     st.session_state["codigo_lido_ativo"] = str(
         st.query_params["scanned_code"]
@@ -607,7 +607,7 @@ if not st.session_state.logged_in:
         with st.container(border=True):
             st.markdown(
                 "<h2 style='text-align: center; color: #2c3e50; margin-bottom: 0px;'>🍲"
-                " MV Alimentos</h2>",
+                " CEU</h2>",
                 unsafe_allow_html=True,
             )
             st.markdown(
@@ -616,7 +616,7 @@ if not st.session_state.logged_in:
                 unsafe_allow_html=True,
             )
             st.markdown("---")
-            user_input = st.text_input("👤 Utilizador", key="login_user").strip()
+            user_input = st.text_input("👤 Usuário", key="login_user").strip()
             pass_input = st.text_input(
                 "🔑 Senha de Acesso", type="password", key="login_pass"
             )
@@ -641,7 +641,7 @@ if not st.session_state.logged_in:
                     st.success("Login efetuado com sucesso!")
                     st.rerun()
                 else:
-                    st.error("Utilizador ou senha incorretos.")
+                    st.error("Usuário ou senha incorretos.")
     st.stop()
 
 permissoes_atuais = st.session_state.users.get(
@@ -675,10 +675,10 @@ msgs_nao_lidas = [
 ]
 num_novas = len(msgs_nao_lidas)
 if num_novas > 0:
-    st.sidebar.warning(f"🔔 Tem {num_novas} nova(s) mensagem(ns)!")
+    st.sidebar.warning(f"🔔 Você tem {num_novas} nova(s) mensagem(ns)!")
 
 opcoes_menu = [
-    "🍲 Consultar Stock & Setores",
+    "🍲 Consultar Estoque & Setores",
     "➕ Entradas / Saídas (Expedição)",
     "🏷️ Gerar Etiquetas (Lotes)",
     "📋 Gestão de Pedidos & Check-list",
@@ -692,7 +692,7 @@ if st.session_state.perfil == "Administrador":
     opcoes_menu.insert(1, "⚙️ Painel do Administrador & Agenda")
 
 menu = st.sidebar.selectbox("Navegação do Armazém", opcoes_menu)
-if st.sidebar.button("Terminar Sessão"):
+if st.sidebar.button("Encerrar Sessão"):
     st.session_state.logged_in = False
     st.rerun()
 
@@ -707,20 +707,20 @@ if menu == "⚙️ Painel do Administrador & Agenda":
     if st.session_state.perfil != "Administrador":
         st.error("⚠️ Acesso restrito!")
         st.stop()
-    st.markdown("## ⚙️ Painel de Controlo do Administrador")
+    st.markdown("## ⚙️ Painel de Controle do Administrador")
     tab_adm1, tab_adm2, tab_adm3, tab_adm4, tab_adm5, tab_adm6 = st.tabs([
-        "👥 Utilizadores",
+        "👥 Usuários",
         "🏢 Setores",
         "📅 Agenda",
         "✏️ Editar Itens",
-        "💾 Backup & Restauro",
-        "🎨 Visual & Eliminar",
+        "💾 Backup & Restauração",
+        "🎨 Visual & Exclusão",
     ])
 
     with tab_adm1:
         with st.container(border=True):
-            st.subheader("Registar ou Modificar Utilizador")
-            novo_user = st.text_input("Nome do Utilizador").strip()
+            st.subheader("Cadastrar ou Modificar Usuário")
+            novo_user = st.text_input("Nome do Usuário").strip()
             nova_senha = st.text_input("Senha de Acesso", type="password")
             novo_perfil = st.selectbox("Perfil", ["Operador", "Administrador"])
             col_p1, col_p2, col_p3 = st.columns(3)
@@ -730,7 +730,7 @@ if menu == "⚙️ Painel do Administrador & Agenda":
                 pode_exc = st.checkbox("Pode Excluir", value=False)
             with col_p3:
                 pode_mov = st.checkbox("Pode Movimentar", value=True)
-            if st.button("Guardar Utilizador"):
+            if st.button("Salvar Usuário"):
                 if novo_user and nova_senha:
                     st.session_state.users[novo_user] = {
                         "senha_hash": hash_senha(nova_senha),
@@ -740,11 +740,11 @@ if menu == "⚙️ Painel do Administrador & Agenda":
                         "pode_movimentar": pode_mov,
                     }
                     salvar_users()
-                    st.success(f"Utilizador '{novo_user}' guardado com sucesso!")
+                    st.success(f"Usuário '{novo_user}' salvo com sucesso!")
                 else:
                     st.error("Preencha o nome e a senha.")
         st.markdown("<br>", unsafe_allow_html=True)
-        st.subheader("Utilizadores Atuais")
+        st.subheader("Usuários Atuais")
         for u, dados in list(st.session_state.users.items()):
             with st.container(border=True):
                 c1, c2 = st.columns([3, 1])
@@ -766,7 +766,7 @@ if menu == "⚙️ Painel do Administrador & Agenda":
                     if novo_setor.strip() not in st.session_state.setores:
                         st.session_state.setores.append(novo_setor.strip())
                         salvar_setores()
-                        st.success("Setor criado e guardado com sucesso!")
+                        st.success("Setor criado e salvo com sucesso!")
                         st.rerun()
                     else:
                         st.error("Este setor já existe.")
@@ -795,7 +795,7 @@ if menu == "⚙️ Painel do Administrador & Agenda":
                     st.session_state.agenda_eventos.append(
                         {"data": str(data_evento), "evento": desc_evento.strip()}
                     )
-                    st.success("Adicionado!")
+                    st.success("Evento adicionado com sucesso!")
                 else:
                     st.error("Informe uma descrição para o evento.")
         st.markdown("<br>", unsafe_allow_html=True)
@@ -843,7 +843,7 @@ if menu == "⚙️ Painel do Administrador & Agenda":
                         ),
                         key="ed_s",
                     )
-                    if st.button("Guardar Alterações"):
+                    if st.button("Salvar Alterações"):
                         if not nn.strip():
                             st.error("⚠️ O nome do produto não pode ficar em branco.")
                         else:
@@ -864,25 +864,25 @@ if menu == "⚙️ Painel do Administrador & Agenda":
                                     st.session_state.username
                                 )
                                 salvar_estoque()
-                                st.success("Atualizado e guardado com sucesso!")
+                                st.success("Atualizado e salvo com sucesso!")
                                 st.rerun()
 
     with tab_adm5:
         with st.container(border=True):
-            st.subheader("💾 Backup e Restauro de Dados")
+            st.subheader("💾 Backup e Restauração de Dados")
             csv_data = df.to_csv(index=False).encode("utf-8-sig")
             st.download_button(
-                label="📥 Descarregar Backup do Stock (CSV)",
+                label="📥 Baixar Backup do Estoque (CSV)",
                 data=csv_data,
                 file_name=f"backup_estoque_{datetime.date.today()}.csv",
                 mime="text/csv",
             )
             st.markdown("---")
             uploaded_backup = st.file_uploader(
-                "Restaurar Stock através de Ficheiro CSV", type=["csv"]
+                "Restaurar Estoque por Arquivo CSV", type=["csv"]
             )
             if uploaded_backup is not None:
-                if st.button("🔄 Confirmar Restauro do Stock"):
+                if st.button("🔄 Confirmar Restauração do Estoque"):
                     try:
                         df_restaurado = pd.read_csv(uploaded_backup)
                         colunas_obrigatorias = {
@@ -900,28 +900,28 @@ if menu == "⚙️ Painel do Administrador & Agenda":
                         else:
                             st.session_state.estoque = df_restaurado
                             salvar_estoque()
-                            st.success("Stock restaurado com sucesso!")
+                            st.success("Estoque restaurado com sucesso!")
                             st.rerun()
                     except Exception as e:
-                        st.error(f"Erro ao ler o ficheiro: {e}")
+                        st.error(f"Erro ao ler o arquivo: {e}")
 
     with tab_adm6:
         with st.container(border=True):
-            st.subheader("🎨 Estilo & Eliminação de Produtos")
+            st.subheader("🎨 Estilo & Exclusão de Produtos")
             if df.empty:
-                st.info("Nenhum produto para eliminar.")
+                st.info("Nenhum produto para excluir.")
             else:
                 prod_ex = st.selectbox(
-                    "Eliminar Produto do Catálogo", df["Produto"].tolist(), key="ex_p"
+                    "Excluir Produto do Catálogo", df["Produto"].tolist(), key="ex_p"
                 )
                 confirmar_ex = st.checkbox(
-                    "Confirmo que desejo eliminar este produto permanentemente",
+                    "Confirmo que desejo excluir este produto permanentemente",
                     key="chk_ex_prod",
                 )
-                if st.button("Confirmar Eliminação"):
+                if st.button("Confirmar Exclusão"):
                     if not confirmar_ex:
                         st.warning(
-                            "⚠️ Marque a caixa de confirmação antes de eliminar."
+                            "⚠️ Marque a caixa de confirmação antes de excluir."
                         )
                     else:
                         recarregar_estoque_fresco()
@@ -929,7 +929,7 @@ if menu == "⚙️ Painel do Administrador & Agenda":
                             st.session_state.estoque["Produto"] != prod_ex
                         ].reset_index(drop=True)
                         salvar_estoque()
-                        st.success("Produto eliminado com sucesso!")
+                        st.success("Produto excluído com sucesso!")
                         st.rerun()
 
 # --- PÁGINA DE CONFIGURAÇÃO VISUAL ---
@@ -988,7 +988,7 @@ elif menu == "⚙️ Configuração":
             )
             st.markdown("<br>", unsafe_allow_html=True)
             if st.button(
-                "💾 Aplicar e Guardar Configurações Definitivas", type="primary"
+                "💾 Aplicar e Salvar Configurações Definitivas", type="primary"
             ):
                 st.session_state.config_visual["fundo_app"] = prev_fundo_app
                 st.session_state.config_visual["fundo_login"] = prev_fundo_login
@@ -1003,7 +1003,7 @@ elif menu == "⚙️ Configuração":
                     prev_cor_tabela.strip()
                 )
                 salvar_config()
-                st.success("✨ Configurações aplicadas e guardadas com sucesso!")
+                st.success("✨ Configurações aplicadas e salvas com sucesso!")
                 st.rerun()
 
     with col_cfg2:
@@ -1017,12 +1017,12 @@ elif menu == "⚙️ Configuração":
         )
         preview_html = """
         <div style="background: {}; background-size: cover; background-position: center; padding: 25px; border-radius: 14px; border: 2px dashed #007bff; color: {}; font-size: {}; font-family: 'Poppins', sans-serif;">
-            <h3 style="margin-top:0; color: {};">🔍 Exemplo de Cartão RBM</h3>
-            <p>Este é o aspeto do texto principal com a fonte <b>{}</b>.</p>
+            <h3 style="margin-top:0; color: {};">🔍 Exemplo de Cartão CEU</h3>
+            <p>Este é o aspecto do texto principal com a fonte <b>{}</b>.</p>
             <div style="background-color: {}; padding: 12px; border-radius: 8px; border: 1px solid #ccc; margin-top: 10px;">
                 <b>📊 Pré-visualização de Tabela / Bloco:</b><br>
                 Produto Exemplo: Calzone Chocolate (12 un)<br>
-                Stock: 40 unidades (Setor: Secos e Molhados)
+                Estoque: 40 unidades (Setor: Secos e Molhados)
             </div>
             <button style="margin-top: 15px; background: #28a745; color: white; border: none; padding: 10px 20px; border-radius: 6px; font-weight: bold; cursor: pointer;">Botão de Exemplo</button>
         </div>
@@ -1036,7 +1036,7 @@ elif menu == "⚙️ Configuração":
         )
         st.markdown(preview_html, unsafe_allow_html=True)
 
-# --- 2. CONSULTAR STOCK & KPIs ---
+# --- 2. CONSULTAR ESTOQUE & KPIs ---
 elif menu == "🍲 Consultar Estoque & Setores":
     st.markdown("## 🍲 Consulta de Estoque, Lotes & Indicadores (KPIs)")
     hoje_str = datetime.date.today().strftime("%Y-%m-%d")
@@ -1051,7 +1051,7 @@ elif menu == "🍲 Consultar Estoque & Setores":
 
     k1, k2, k3, k4 = st.columns(4)
     k1.metric("📦 Total de Produtos (SKUs)", total_skus)
-    k2.metric("📊 Quantidade Total em Stock", total_qtd)
+    k2.metric("📊 Quantidade Total em Estoque", total_qtd)
     k3.metric("⚠️ Abaixo do Mínimo", criticos, delta_color="inverse")
     k4.metric("🚨 Lotes Vencidos / Vencendo", vencidos, delta_color="inverse")
 
@@ -1216,7 +1216,7 @@ elif menu == "🍲 Consultar Estoque & Setores":
                                     abs(nova_qtd - qtd_anterior),
                                 ]
                             ],
-                            columns=["Data", "Utilizador", "Acao", "Item", "Quantidade"],
+                            columns=["Data", "Usuário", "Ação", "Item", "Quantidade"],
                         )
                         st.session_state.historico = pd.concat(
                             [st.session_state.historico, nova_hist],
@@ -1237,10 +1237,10 @@ elif menu == "🍲 Consultar Estoque & Setores":
 # --- 3. ENTRADAS E SAÍDAS ---
 elif menu == "➕ Entradas / Saídas (Expedição)":
     st.markdown(
-        "## ➕ Entradas, Saídas, Leitura por Câmara & Controlo FIFO (Lotes)"
+        "## ➕ Entradas, Saídas, Leitura por Câmera & Controle FIFO (Lotes)"
     )
     if not permissoes_atuais.get("pode_movimentar", True):
-        st.error("Sem permissão para movimentar stock.")
+        st.error("Sem permissão para movimentar estoque.")
     else:
         if (
             st.session_state.perfil == "Administrador"
@@ -1251,7 +1251,7 @@ elif menu == "➕ Entradas / Saídas (Expedição)":
                     "➕ [Admin] Adicionar Novo Produto / Lote ao Catálogo"
                 )
                 if cadastrar_novo_manual:
-                    st.subheader("Registo de Novo Item / Lote no Catálogo")
+                    st.subheader("Cadastro de Novo Item / Lote no Catálogo")
                     col_m1, col_m2 = st.columns(2)
                     with col_m1:
                         m_nome = st.text_input("Nome do Produto")
@@ -1293,7 +1293,7 @@ elif menu == "➕ Entradas / Saídas (Expedição)":
                             datetime.date.today(),
                             key="novo_val",
                         )
-                    if st.button("Guardar Novo Produto / Lote"):
+                    if st.button("Salvar Novo Produto / Lote"):
                         nome_limpo = m_nome.strip()
                         cod_limpo = m_cod.strip()
                         lote_limpo = m_lote.strip()
@@ -1351,14 +1351,14 @@ elif menu == "➕ Entradas / Saídas (Expedição)":
                                 )
                                 salvar_estoque()
                                 st.success(
-                                    f"Produto e Lote '{lote_limpo}' registados com sucesso no"
+                                    f"Produto e Lote '{lote_limpo}' cadastrados com sucesso no"
                                     f" setor '{m_setor}'!"
                                 )
                                 st.rerun()
 
         st.markdown("<br>", unsafe_allow_html=True)
         with st.container(border=True):
-            st.subheader("📦 Movimentar Stock (Entrada / Saída com Regra FIFO)")
+            st.subheader("📦 Movimentar Estoque (Entrada / Saída com Regra FIFO)")
             if not df.empty:
                 df_fifo = df.sort_values(by="Validade", ascending=True)
                 produto_sugestao = df_fifo.iloc[0]["Produto"]
@@ -1366,14 +1366,14 @@ elif menu == "➕ Entradas / Saídas (Expedição)":
                 val_sugestao = df_fifo.iloc[0]["Validade"]
                 st.info(
                     f"💡 **Recomendação FIFO (Primeiro a Vencer):** O lote mais antigo"
-                    f" a expirar é **{lote_sugestao}** do produto **{produto_sugestao}**"
+                    f" a vencer é **{lote_sugestao}** do produto **{produto_sugestao}**"
                     f" (Validade: {val_sugestao}). Priorize a expedição deste lote!"
                 )
                 modo_mov = st.radio(
                     "Método de Identificação",
                     [
                         "Selecionar na Lista",
-                        "📷 Leitor Ótico com Câmara Traseira (Tempo Real)",
+                        "📷 Leitor Óptico com Câmera Traseira (Tempo Real)",
                         "Digitar Código de Barras",
                     ],
                     horizontal=True,
@@ -1386,18 +1386,18 @@ elif menu == "➕ Entradas / Saídas (Expedição)":
                         )
                 elif (
                     modo_mov
-                    == "📷 Leitor Ótico com Câmara Traseira (Tempo Real)"
+                    == "📷 Leitor Óptico com Câmera Traseira (Tempo Real)"
                 ):
                     st.markdown(
-                        "💡 Clique abaixo para abrir a câmara traseira. Ao apontar para"
+                        "💡 Clique abaixo para abrir a câmera traseira. Ao apontar para"
                         " a etiqueta, o código será lido instantaneamente:"
                     )
                     scanner_html = """
                     <div style="text-align: center; background: #f8f9fa; padding: 15px; border-radius: 12px; border: 1px solid #ddd;">
                         <div id="reader" style="width:100%; max-width:320px; margin:auto; border-radius: 8px; overflow: hidden;"></div>
                         <br>
-                        <button id="start-btn" onclick="startScanner()" style="width:100%; padding:14px; background:#28a745; color:white; border:none; border-radius:8px; font-weight:bold; font-size:16px; cursor:pointer;">📸 Ligar Câmara Traseira</button>
-                        <button id="stop-btn" onclick="stopScanner()" style="display:none; width:100%; padding:14px; background:#dc3545; color:white; border:none; border-radius:8px; font-weight:bold; font-size:16px; cursor:pointer; margin-top:10px;">🛑 Desligar Câmara</button>
+                        <button id="start-btn" onclick="startScanner()" style="width:100%; padding:14px; background:#28a745; color:white; border:none; border-radius:8px; font-weight:bold; font-size:16px; cursor:pointer;">📸 Ligar Câmera Traseira</button>
+                        <button id="stop-btn" onclick="stopScanner()" style="display:none; width:100%; padding:14px; background:#dc3545; color:white; border:none; border-radius:8px; font-weight:bold; font-size:16px; cursor:pointer; margin-top:10px;">🛑 Desligar Câmera</button>
                     </div>
                     <script src="https://unpkg.com/html5-qrcode"></script>
                     <script>
@@ -1418,7 +1418,7 @@ elif menu == "➕ Entradas / Saídas (Expedição)":
                                 },
                                 (errorMessage) => {}
                             ).catch(err => {
-                                alert("Erro ao aceder à câmara: " + err);
+                                alert("Erro ao acessar a câmera: " + err);
                                 document.getElementById('start-btn').style.display = 'block';
                                 document.getElementById('stop-btn').style.display = 'none';
                             });
@@ -1450,7 +1450,7 @@ elif menu == "➕ Entradas / Saídas (Expedição)":
                             )
                         else:
                             st.error(
-                                "⚠️ Código de barras detetado não consta no stock."
+                                "⚠️ Código de barras detectado não consta no estoque."
                             )
                 else:
                     bc = st.text_input(
@@ -1467,7 +1467,7 @@ elif menu == "➕ Entradas / Saídas (Expedição)":
                                 f" {match.iloc[0].get('Lote', 'N/A')})"
                             )
                         else:
-                            st.error("Código de barras não registado no sistema.")
+                            st.error("Código de barras não cadastrado no sistema.")
 
                 if produto_selecionado:
                     st.markdown("---")
@@ -1503,7 +1503,7 @@ elif menu == "➕ Entradas / Saídas (Expedição)":
                         )
 
                     if st.button(
-                        "🚀 Confirmar e Registar Movimento", type="primary"
+                        "🚀 Confirmar e Registrar Movimento", type="primary"
                     ):
                         if not novo_lote_mov.strip():
                             st.error("⚠️ Informe o número do lote.")
@@ -1523,7 +1523,7 @@ elif menu == "➕ Entradas / Saídas (Expedição)":
                             ].index
                             if len(match_idx) == 0:
                                 st.error(
-                                    "⚠️ Produto não encontrado ao atualizar o stock."
+                                    "⚠️ Produto não encontrado ao atualizar o estoque."
                                 )
                                 st.stop()
                             idx = match_idx[0]
@@ -1550,7 +1550,7 @@ elif menu == "➕ Entradas / Saídas (Expedição)":
                                     acao = "Expedição"
                                 else:
                                     st.error(
-                                        f"⚠️ Stock insuficiente! Disponível: {saldo_atual} un,"
+                                        f"⚠️ Estoque insuficiente! Disponível: {saldo_atual} un,"
                                         f" Solicitado: {int(qtd_op)} un."
                                     )
                                     st.stop()
@@ -1571,8 +1571,8 @@ elif menu == "➕ Entradas / Saídas (Expedição)":
                                 ],
                                 columns=[
                                     "Data",
-                                    "Utilizador",
-                                    "Acao",
+                                    "Usuário",
+                                    "Ação",
                                     "Item",
                                     "Quantidade",
                                 ],
@@ -1584,7 +1584,7 @@ elif menu == "➕ Entradas / Saídas (Expedição)":
                             salvar_estoque()
                             salvar_historico()
                             st.success(
-                                f"Operação de {acao} registada com sucesso no setor"
+                                f"Operação de {acao} registrada com sucesso no setor"
                                 f" **{setor_reg}**!"
                             )
                             if "codigo_lido_ativo" in st.session_state:
@@ -1597,8 +1597,8 @@ elif menu == "🏷️ Gerar Etiquetas (Lotes)":
         "## 🏷️ Módulo de Geração e Impressão de Etiquetas de Lotes"
     )
     st.markdown(
-        "Selecione um produto abaixo para gerar cartões de etiquetas prontos a"
-        " imprimir para colar nas caixas ou produtos acabados."
+        "Selecione um produto abaixo para gerar cartões de etiquetas prontos para"
+        " imprimir e colar nas caixas ou produtos acabados."
     )
     if df.empty:
         st.info("Nenhum produto cadastrado.")
@@ -1621,7 +1621,7 @@ elif menu == "🏷️ Gerar Etiquetas (Lotes)":
         for _ in range(int(qtd_etiquetas)):
             etiquetas_html += f"""
             <div style="display: inline-block; width: 280px; border: 2px dashed #333; padding: 12px; margin: 8px; border-radius: 8px; font-family: monospace; background: white; color: black;">
-                <h4 style="margin: 0 0 5px 0; text-align: center; font-size: 15px;">🍲 RBM ALIMENTOS</h4>
+                <h4 style="margin: 0 0 5px 0; text-align: center; font-size: 15px;">🍲 CEU</h4>
                 <hr style="border: 0.5px solid #333;">
                 <b>Prod:</b> {prod_etq}<br>
                 <b>Setor:</b> {setor_prod}<br>
@@ -1633,8 +1633,8 @@ elif menu == "🏷️ Gerar Etiquetas (Lotes)":
         st.markdown(etiquetas_html, unsafe_allow_html=True)
         st.markdown("<br>", unsafe_allow_html=True)
         st.info(
-            "💡 **Dica de Impressão:** Pode pressionar **Ctrl + P** no seu navegador"
-            " para imprimir esta página diretamente numa impressora de etiquetas"
+            "💡 **Dica de Impressão:** Você pode pressionar **Ctrl + P** no navegador"
+            " para imprimir esta página diretamente em uma impressora de etiquetas"
             " térmica ou comum."
         )
 
@@ -1651,13 +1651,13 @@ elif menu == "📋 Gestão de Pedidos & Check-list":
             st.subheader("1. Capturar ou Inserir Dados do Pedido")
             tipo_cap = st.radio(
                 "Origem do Pedido",
-                ["Carregar Ficheiro de Talão", "Apenas Inserção Manual"],
+                ["Carregar Arquivo de Talão", "Apenas Inserção Manual"],
                 horizontal=True,
             )
             img_ped = None
-            if tipo_cap == "Carregar Ficheiro de Talão":
+            if tipo_cap == "Carregar Arquivo de Talão":
                 img_ped = st.file_uploader(
-                    "Ficheiro de imagem do talão", type=["png", "jpg", "jpeg"]
+                    "Arquivo de imagem do talão", type=["png", "jpg", "jpeg"]
                 )
             cli_nome = st.text_input(
                 "Nome do Cliente / Destino",
@@ -1720,15 +1720,15 @@ elif menu == "📋 Gestão de Pedidos & Check-list":
             st.subheader("2. Adicionar ou Ajustar Itens do Pedido")
             modo_add_ped = st.radio(
                 "Como adicionar o item?",
-                ["Selecionar do Stock", "Digitar Nome Manualmente"],
+                ["Selecionar do Estoque", "Digitar Nome Manualmente"],
                 horizontal=True,
                 key="modo_add_pedido",
             )
             c_p1, c_p2 = st.columns([2, 1])
             with c_p1:
-                if modo_add_ped == "Selecionar do Stock" and not df.empty:
+                if modo_add_ped == "Selecionar do Estoque" and not df.empty:
                     item_sel = st.selectbox(
-                        "Produto do Stock",
+                        "Produto do Estoque",
                         df["Produto"].tolist(),
                         key="sel_item_ped",
                     )
@@ -1796,7 +1796,7 @@ elif menu == "📋 Gestão de Pedidos & Check-list":
         st.subheader("📦 Lista de Todos os Pedidos Salvos e Ativos")
         if not st.session_state.pedidos_ativos:
             st.info(
-                "Nenhum pedido registado ou em separação no momento."
+                "Nenhum pedido registrado ou em separação no momento."
             )
         else:
 
@@ -1814,7 +1814,7 @@ elif menu == "📋 Gestão de Pedidos & Check-list":
                     if match_stk.empty:
                         erro_stk = True
                         st.error(
-                            f"⚠️ Produto '{p_n}' não encontrado no stock para dar baixa."
+                            f"⚠️ Produto '{p_n}' não encontrado no estoque para dar baixa."
                         )
                     else:
                         r_idx = match_stk.index[0]
@@ -1826,7 +1826,7 @@ elif menu == "📋 Gestão de Pedidos & Check-list":
                         else:
                             erro_stk = True
                             st.error(
-                                f"⚠️ Stock insuficiente para **{p_n}** no setor"
+                                f"⚠️ Estoque insuficiente para **{p_n}** no setor"
                                 f" {df_est.loc[r_idx, 'Setor']} (Disponível: {saldo},"
                                 f" Pedido: {q_s})!"
                             )
@@ -1855,8 +1855,8 @@ elif menu == "📋 Gestão de Pedidos & Check-list":
                             ],
                             columns=[
                                 "Data",
-                                "Utilizador",
-                                "Acao",
+                                "Usuário",
+                                "Ação",
                                 "Item",
                                 "Quantidade",
                             ],
@@ -1877,7 +1877,7 @@ elif menu == "📋 Gestão de Pedidos & Check-list":
                     if pdata["concluido"]
                     else "⏳ Em Andamento (Separação)"
                 )
-                data_criacao = pdata.get("data_criacao", "Data não registada")
+                data_criacao = pdata.get("data_criacao", "Data não registrada")
                 with st.expander(
                     f"📦 {pid} — Cliente: **{pdata['cliente']}** [{status_txt}]"
                     f" (Criado em: {data_criacao})",
@@ -1886,7 +1886,7 @@ elif menu == "📋 Gestão de Pedidos & Check-list":
                     modo_baixa = "Manual (confirmar por botão no final)"
                     if not pdata["concluido"]:
                         modo_baixa = st.radio(
-                            "⚙️ Modo de Baixa no Stock:",
+                            "⚙️ Modo de Baixa no Estoque:",
                             [
                                 "Automática (ao concluir 100% da separação)",
                                 "Manual (confirmar por botão no final)",
@@ -2013,10 +2013,10 @@ elif menu == "📋 Gestão de Pedidos & Check-list":
 
 # --- 5. GESTÃO DE CLIENTES & PEDIDOS ---
 elif menu == "👥 Gestão de Clientes & Pedidos":
-    st.markdown("## 👥 Gestão de Clientes & Controlo de Pedidos")
+    st.markdown("## 👥 Gestão de Clientes & Controle de Pedidos")
     tab_cli1, tab_cli2, tab_cli3, tab_cli4 = st.tabs([
         "🏢 Cadastrar & Listar Clientes",
-        "📦 Controlo de Pedidos dos Clientes",
+        "📦 Controle de Pedidos dos Clientes",
         "📊 Relatório Mensal por Cliente",
         (
             f"🛒 Pedidos do Portal ({novos_pedidos_portal})"
@@ -2028,15 +2028,15 @@ elif menu == "👥 Gestão de Clientes & Pedidos":
     with tab_cli1:
         if st.session_state.perfil == "Administrador":
             with st.container(border=True):
-                st.subheader("➕ Registar Novo Cliente")
+                st.subheader("➕ Cadastrar Novo Cliente")
                 c_razao = st.text_input("Razão Social").strip()
                 c_fantasia = st.text_input("Nome Fantasia").strip()
                 c_cnpj = st.text_input(
                     "CNPJ", placeholder="00.000.000/0001-00"
                 ).strip()
                 c_end = st.text_area("Endereço Completo").strip()
-                c_cont = st.text_input("Contacto (Telefone / E-mail)").strip()
-                if st.button("💾 Guardar Novo Cliente", type="primary"):
+                c_cont = st.text_input("Contato (Telefone / E-mail)").strip()
+                if st.button("💾 Salvar Novo Cliente", type="primary"):
                     if c_razao and c_cnpj:
                         cnpj_existente = any(
                             str(c.get("cnpj", "")).strip() == c_cnpj
@@ -2044,7 +2044,7 @@ elif menu == "👥 Gestão de Clientes & Pedidos":
                         )
                         if cnpj_existente:
                             st.error(
-                                "⚠️ Já existe um cliente registado com este CNPJ."
+                                "⚠️ Já existe um cliente cadastrado com este CNPJ."
                             )
                         else:
                             novo_c = {
@@ -2054,12 +2054,12 @@ elif menu == "👥 Gestão de Clientes & Pedidos":
                                 ),
                                 "cnpj": c_cnpj,
                                 "endereco": c_end,
-                                "contacto": c_cont,
+                                "contato": c_cont,
                             }
                             st.session_state.clientes.append(novo_c)
                             salvar_clientes()
                             st.success(
-                                f"Cliente '{c_razao}' registado com sucesso!"
+                                f"Cliente '{c_razao}' cadastrado com sucesso!"
                             )
                             st.rerun()
                     else:
@@ -2070,37 +2070,38 @@ elif menu == "👥 Gestão de Clientes & Pedidos":
                 "🔒 Apenas o **Administrador** pode cadastrar novos clientes."
             )
 
-        st.subheader("📋 Lista de Clientes Registados")
+        st.subheader("📋 Lista de Clientes Cadastrados")
         if not st.session_state.clientes:
-            st.info("Nenhum cliente registado.")
+            st.info("Nenhum cliente cadastrado.")
         else:
             for idx, cli in enumerate(st.session_state.clientes):
                 with st.container(border=True):
                     col_a, col_b = st.columns([3, 1])
                     with col_a:
+                        contato_info = cli.get("contato", cli.get("contacto", ""))
                         st.write(
                             f"🏢 **{cli['razao_social']}** (Fantasia:"
                             f" *{cli['nome_fantasia']}*)"
                         )
                         st.caption(
                             f"CNPJ: {cli['cnpj']} | Endereço: {cli['endereco']} |"
-                            f" Contacto: {cli['contacto']}"
+                            f" Contato: {contato_info}"
                         )
                     with col_b:
                         if st.session_state.perfil == "Administrador":
-                            if st.button("🗑️ Eliminar", key=f"del_cli_{idx}"):
+                            if st.button("🗑️ Excluir", key=f"del_cli_{idx}"):
                                 st.session_state.clientes.pop(idx)
                                 salvar_clientes()
-                                st.success("Cliente eliminado!")
+                                st.success("Cliente excluído!")
                                 st.rerun()
 
     with tab_cli2:
         with st.container(border=True):
-            st.subheader("📦 Registar Pedido para Cliente")
+            st.subheader("📦 Registrar Pedido para Cliente")
             if not st.session_state.clientes:
                 st.warning("⚠️ Cadastre um cliente primeiro.")
             elif df.empty:
-                st.warning("⚠️ Cadastre um produto no stock primeiro.")
+                st.warning("⚠️ Cadastre um produto no estoque primeiro.")
             else:
                 lista_nomes_clientes = [
                     c["razao_social"] for c in st.session_state.clientes
@@ -2120,7 +2121,7 @@ elif menu == "👥 Gestão de Clientes & Pedidos":
                 col_ip1, col_ip2 = st.columns([2, 1])
                 with col_ip1:
                     prod_escolhido = st.selectbox(
-                        "Produto do Stock",
+                        "Produto do Estoque",
                         df["Produto"].tolist(),
                         key="sel_p_cli",
                     )
@@ -2146,7 +2147,7 @@ elif menu == "👥 Gestão de Clientes & Pedidos":
                         )
 
                     if st.button(
-                        "🚀 Finalizar e Registar Pedido do Cliente",
+                        "🚀 Finalizar e Registrar Pedido do Cliente",
                         type="primary",
                     ):
                         num_ped_cli = f"PC_{datetime.datetime.now().strftime('%Y%m%d_%H%M%S')}"
@@ -2156,20 +2157,20 @@ elif menu == "👥 Gestão de Clientes & Pedidos":
                             "data": str(data_pedido_cli),
                             "mes_ano": data_pedido_cli.strftime("%Y-%m"),
                             "itens": st.session_state.itens_cli_temp,
-                            "status": "Registado / Em Separação",
+                            "status": "Registrado / Em Separação",
                         }
                         st.session_state.clientes_pedidos.append(novo_reg_ped)
                         salvar_clientes_pedidos()
                         st.session_state.itens_cli_temp = []
                         st.success(
-                            f"🎉 Pedido '{num_ped_cli}' registado com sucesso!"
+                            f"🎉 Pedido '{num_ped_cli}' registrado com sucesso!"
                         )
                         st.rerun()
 
         st.markdown("<br>", unsafe_allow_html=True)
         st.subheader("📦 Histórico de Pedidos de Clientes")
         if not st.session_state.clientes_pedidos:
-            st.info("Nenhum pedido de cliente registado.")
+            st.info("Nenhum pedido de cliente registrado.")
         else:
             for cp in st.session_state.clientes_pedidos:
                 with st.container(border=True):
@@ -2187,7 +2188,7 @@ elif menu == "👥 Gestão de Clientes & Pedidos":
         with st.container(border=True):
             st.subheader("📊 Relatório Mensal de Pedidos por Cliente")
             if not st.session_state.clientes:
-                st.info("Nenhum cliente registado.")
+                st.info("Nenhum cliente cadastrado.")
             else:
                 lista_nomes_clientes = [
                     c["razao_social"] for c in st.session_state.clientes
@@ -2230,7 +2231,7 @@ elif menu == "👥 Gestão de Clientes & Pedidos":
                     csv_rel = df_rel.to_csv(index=False).encode("utf-8-sig")
                     st.download_button(
                         label=(
-                            f"📥 Descarregar Relatório de {filtro_cli_rel}"
+                            f"📥 Baixar Relatório de {filtro_cli_rel}"
                             f" ({filtro_mes}) em CSV"
                         ),
                         data=csv_rel,
@@ -2249,17 +2250,17 @@ elif menu == "👥 Gestão de Clientes & Pedidos":
 elif menu.startswith("💬 Mensagens"):
     st.markdown("## 💬 Central de Mensagens & Bate-Papo Interno")
     recarregar_mensagens_frescas()
-    utilizadores_disponiveis = [
+    usuarios_disponiveis = [
         u
         for u in st.session_state.users.keys()
         if u != st.session_state.username
     ]
-    if not utilizadores_disponiveis:
-        st.info("ℹ️ Não existem outros utilizadores registados.")
+    if not usuarios_disponiveis:
+        st.info("ℹ️ Não existem outros usuários cadastrados.")
     else:
         destinatario = st.selectbox(
-            "👥 Selecione o Utilizador para Conversar",
-            utilizadores_disponiveis,
+            "👥 Selecione o Usuário para Conversar",
+            usuarios_disponiveis,
         )
         st.markdown("---")
         st.markdown(f"### 💬 Conversa com: **{destinatario}**")
@@ -2295,19 +2296,19 @@ elif menu.startswith("💬 Mensagens"):
                         remetente = msg["de"]
                         texto = msg["texto"]
                         data_envio = msg["data"]
-                        ficheiro_info = msg.get("ficheiro", None)
+                        arquivo_info = msg.get("arquivo", msg.get("ficheiro", None))
                         if remetente == user_atual:
                             st.markdown(
                                 f"<div style='text-align: right; background-color: #d1e7dd; color: #111; padding: 10px; border-radius: 10px; margin: 5px 0; margin-left: 20%;'>"
                                 f"<small><b>Você</b> — {data_envio}</small><br>{texto}</div>",
                                 unsafe_allow_html=True,
                             )
-                            if ficheiro_info:
+                            if arquivo_info:
                                 st.markdown(
                                     f"<div style='text-align: right;'><a"
-                                    f" href='data:application/octet-stream;base64,{ficheiro_info['dados']}'"
-                                    f" download='{ficheiro_info['nome']}'>📎 Ficheiro"
-                                    f" Anexado: {ficheiro_info['nome']}</a></div>",
+                                    f" href='data:application/octet-stream;base64,{arquivo_info['dados']}'"
+                                    f" download='{arquivo_info['nome']}'>📎 Arquivo"
+                                    f" Anexado: {arquivo_info['nome']}</a></div>",
                                     unsafe_allow_html=True,
                                 )
                         else:
@@ -2316,12 +2317,12 @@ elif menu.startswith("💬 Mensagens"):
                                 f"<small><b>{remetente}</b> — {data_envio}</small><br>{texto}</div>",
                                 unsafe_allow_html=True,
                             )
-                            if ficheiro_info:
+                            if arquivo_info:
                                 st.markdown(
                                     f"<div style='text-align: left;'><a"
-                                    f" href='data:application/octet-stream;base64,{ficheiro_info['dados']}'"
-                                    f" download='{ficheiro_info['nome']}'>📎 Ficheiro"
-                                    f" Anexado: {ficheiro_info['nome']}</a></div>",
+                                    f" href='data:application/octet-stream;base64,{arquivo_info['dados']}'"
+                                    f" download='{arquivo_info['nome']}'>📎 Arquivo"
+                                    f" Anexado: {arquivo_info['nome']}</a></div>",
                                     unsafe_allow_html=True,
                                 )
 
@@ -2344,7 +2345,7 @@ elif menu.startswith("💬 Mensagens"):
                 "Escreva a sua mensagem...", placeholder="Digite aqui..."
             )
             anexo_arquivo = st.file_uploader(
-                "📎 Anexar Ficheiro",
+                "📎 Anexar Arquivo",
                 type=["png", "jpg", "jpeg", "pdf", "csv", "txt"],
             )
             btn_enviar = st.form_submit_button(
@@ -2367,20 +2368,20 @@ elif menu.startswith("💬 Mensagens"):
                         "texto": (
                             texto_msg.strip()
                             if texto_msg.strip()
-                            else "[Ficheiro Anexado]"
+                            else "[Arquivo Anexado]"
                         ),
                         "data": datetime.datetime.now().strftime(
                             "%Y-%m-%d %H:%M"
                         ),
                         "lida": False,
-                        "ficheiro": d_arquivo,
+                        "arquivo": d_arquivo,
                     }
                     st.session_state.mensagens.append(nova_msg)
                     salvar_mensagens()
                     st.success("Mensagem enviada!")
                     st.rerun()
                 else:
-                    st.error("Escreva uma mensagem ou anexe um ficheiro.")
+                    st.error("Escreva uma mensagem ou anexe um arquivo.")
 
 # --- 7. RELATÓRIOS & ROMANEIOS ---
 elif menu == "📊 Romaneios & Relatórios":
@@ -2394,7 +2395,7 @@ elif menu == "📊 Romaneios & Relatórios":
         [
             "Histórico de Movimentações / Expedição (por Data)",
             "Pedidos de Clientes (por Data)",
-            "Posição Atual do Stock (Geral / Setor)",
+            "Posição Atual do Estoque (Geral / Setor)",
         ],
     )
     col_dt1, col_dt2 = st.columns(2)
@@ -2443,7 +2444,7 @@ elif menu == "📊 Romaneios & Relatórios":
             df_relatorio = pd.DataFrame(linhas_ped)
         else:
             setor_rel = st.selectbox(
-                "Filtrar Stock por Setor",
+                "Filtrar Estoque por Setor",
                 ["Todos os Setores"] + st.session_state.setores,
                 key="rel_stk_setor",
             )
@@ -2470,7 +2471,7 @@ elif menu == "📊 Romaneios & Relatórios":
         st.markdown("---")
         if df_relatorio.empty:
             st.info(
-                f"ℹ️ Nenhum registo encontrado entre **{dt_ini_str}** e"
+                f"ℹ️ Nenhum registro encontrado entre **{dt_ini_str}** e"
                 f" **{dt_fim_str}**."
             )
         else:
@@ -2494,7 +2495,7 @@ elif menu == "📊 Romaneios & Relatórios":
             <div id="romaneio-print" style="background: white; color: #222; padding: 24px; border-radius: 10px; border: 1px solid #ddd; font-family: Arial, sans-serif;">
                 <div style="display: flex; justify-content: space-between; border-bottom: 2px solid #2c3e50; padding-bottom: 10px; margin-bottom: 15px;">
                     <div>
-                        <h3 style="margin: 0; color: #2c3e50;">🍲 RBM ALIMENTOS — ROMANEIO / RELATÓRIO</h3>
+                        <h3 style="margin: 0; color: #2c3e50;">🍲 CEU — ROMANEIO / RELATÓRIO</h3>
                         <p style="margin: 4px 0 0 0; font-size: 13px; color: #555;"><b>Tipo:</b> {titulo_rel}</p>
                     </div>
                     <div style="text-align: right; font-size: 13px; color: #555;">
@@ -2529,7 +2530,7 @@ elif menu == "📊 Romaneios & Relatórios":
                 html_completo = f"""
                 <!DOCTYPE html>
                 <html>
-                <head><meta charset="utf-8"><title>Romaneio RBM Alimentos</title></head>
+                <head><meta charset="utf-8"><title>Romaneio CEU</title></head>
                 <body style="margin: 20px;">{romaneio_html}</body>
                 </html>
                 """.encode("utf-8")
@@ -2541,7 +2542,7 @@ elif menu == "📊 Romaneios & Relatórios":
                     use_container_width=True,
                 )
             st.caption(
-                "💡 Dica: Ao abrir o ficheiro HTML formatado no navegador, basta"
+                "💡 Dica: Ao abrir o arquivo HTML formatado no navegador, basta"
                 " usar Imprimir (Ctrl+P) e escolher 'Salvar como PDF' para ter um"
                 " documento visualmente limpo."
             )
