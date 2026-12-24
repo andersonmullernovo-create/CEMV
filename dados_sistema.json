@@ -388,6 +388,33 @@
       "quantidade": 2,
       "valor_unitario": 0.0,
       "subtotal": 0.0
+    },
+    {
+      "id_item_pedido": "PED-20261224-194308-01",
+      "id_pedido": "PED-20261224-194308",
+      "id_produto": "708",
+      "nome_produto": "Calzone Duo (12un)",
+      "quantidade": 3,
+      "valor_unitario": 0.0,
+      "subtotal": 0.0
+    },
+    {
+      "id_item_pedido": "PED-20261224-194308-02",
+      "id_pedido": "PED-20261224-194308",
+      "id_produto": "1290",
+      "nome_produto": "Calzone Nutella (12un)",
+      "quantidade": 3,
+      "valor_unitario": 0.0,
+      "subtotal": 0.0
+    },
+    {
+      "id_item_pedido": "PED-20261224-194308-03",
+      "id_pedido": "PED-20261224-194308",
+      "id_produto": "9",
+      "nome_produto": "Calzone Palmito Bechamel (12un)",
+      "quantidade": 3,
+      "valor_unitario": 0.0,
+      "subtotal": 0.0
     }
   ],
   "auditoria": [
